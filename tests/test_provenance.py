@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ from mcharness.provenance import (
     ContextLockedReplayCell,
     ExecutionMetadata,
     SHA256CallCache,
+    assert_private_file_permissions,
     compute_container_digest,
     export_prime_rl_rollouts,
     load_traces_jsonl,
@@ -481,5 +484,82 @@ def test_credentialed_export_rejects_per_patient_cells_but_allows_aggregates(
         [open_trace], rewards={"s-open": 0.5}, output_path=tmp_path / "open_rl.jsonl"
     )
     assert scan_export_file(open_rl) == []
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permission bits")
+def test_private_cache_and_rollout_permissions_under_umask_022(tmp_path: Path) -> None:
+    prev_umask = os.umask(0o022)
+    try:
+        # Private SHA256CallCache creates new cache files atomically as 0600 even under umask 022.
+        priv_cache_path = tmp_path / "cred_cache.jsonl"
+        priv_cache = SHA256CallCache(priv_cache_path, private=True)
+        priv_cache.put("k1", {"text": "private response"})
+        assert stat.S_IMODE(priv_cache_path.stat().st_mode) == 0o600
+
+        # Reloading an owner-only 0600 cache succeeds.
+        reloaded = SHA256CallCache(priv_cache_path, private=True)
+        assert reloaded.get("k1") == {"cache_key": "k1", "response": {"text": "private response"}}
+
+        # Pre-existing 0644 cache file fails closed on both load and write without overwriting.
+        broad_cache = tmp_path / "broad_cache.jsonl"
+        broad_cache.write_text(
+            '{"cache_key": "k0", "response": {"text": "old"}}\n', encoding="utf-8"
+        )
+        broad_cache.chmod(0o644)
+        with pytest.raises(PermissionError, match="chmod 600"):
+            SHA256CallCache(broad_cache, private=True)
+
+        # Broadening permissions after construction still fails closed on put().
+        priv_cache_path.chmod(0o640)
+        with pytest.raises(PermissionError, match="chmod 600"):
+            priv_cache.put("k2", {"text": "should not write"})
+        priv_cache_path.chmod(0o600)
+
+        # Symlink target fails closed for private files (including dangling symlinks).
+        link_path = tmp_path / "cache_link.jsonl"
+        link_path.symlink_to(priv_cache_path)
+        with pytest.raises(PermissionError, match="Refusing symlink"):
+            assert_private_file_permissions(link_path)
+        with pytest.raises(PermissionError, match="Refusing symlink"):
+            SHA256CallCache(link_path, private=True)
+
+        # Non-private cache preserves standard umask behavior (0644 under umask 022).
+        open_cache_path = tmp_path / "open_cache.jsonl"
+        SHA256CallCache(open_cache_path, private=False).put("k1", {"text": "open"})
+        assert stat.S_IMODE(open_cache_path.stat().st_mode) == 0o644
+
+        # Local credentialed prime-rl export writes 0600 and refuses pre-existing 0644 files.
+        cred_trace = TraceRecord(
+            session_id="s-cred-perm",
+            turn_index=0,
+            kind="model_call",
+            endpoint="http://127.0.0.1:18000/v1",
+            status="ok",
+            allowed=True,
+            completion_token_ids=(7,),
+            dataset_tier="credentialed",
+        )
+        cred_rl = export_prime_rl_rollouts(
+            [cred_trace],
+            rewards={"s-cred-perm": 1.0},
+            output_path=tmp_path / "cred_rl.jsonl",
+            allow_credentialed_local=True,
+        )
+        assert stat.S_IMODE(cred_rl.stat().st_mode) == 0o600
+
+        broad_rl = tmp_path / "broad_rl.jsonl"
+        broad_rl.write_text("existing\n", encoding="utf-8")
+        broad_rl.chmod(0o644)
+        with pytest.raises(PermissionError, match="chmod 600"):
+            export_prime_rl_rollouts(
+                [cred_trace],
+                rewards={"s-cred-perm": 1.0},
+                output_path=broad_rl,
+                allow_credentialed_local=True,
+            )
+        assert broad_rl.read_text(encoding="utf-8") == "existing\n"
+    finally:
+        os.umask(prev_umask)
+
 
 

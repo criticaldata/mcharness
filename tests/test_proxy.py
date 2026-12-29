@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import http.client
 import json
+import os
 import socket
+import stat
 import tempfile
 import threading
 import urllib.error
@@ -821,3 +823,109 @@ def test_proxy_sha256_cache_replays_and_preserves_security_gates(tmp_path: Path)
         )
     )
     assert blocked.allowed is False and blocked.status == "blocked_egress"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file permission bits")
+def test_credentialed_proxy_cache_and_trace_created_0600_under_umask_022(
+    tmp_path: Path, sock_dir: Path
+) -> None:
+    prev_umask = os.umask(0o022)
+    try:
+        cred_profile = IsolationProfile(
+            name="mimic-perms", dataset_tier=DatasetTier.CREDENTIALED
+        )
+        cache_file = tmp_path / "cred_proxy_cache.jsonl"
+        trace_file = tmp_path / "cred_proxy_traces.jsonl"
+        unix_trace_file = tmp_path / "cred_unix_traces.jsonl"
+
+        with HostInterceptionProxy(cred_profile, cache_path=cache_file) as proxy:
+            host, port = proxy.start_http_server(
+                "127.0.0.1",
+                0,
+                upstream_base_url="mock://offline",
+                trace_out=trace_file,
+            )
+            body = json.dumps(
+                {"model": "mock", "messages": [{"role": "user", "content": "x"}]}
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                f"http://{host}:{port}/v1/chat/completions",
+                data=body,
+                headers={"Content-Type": "application/json", "X-Session-Id": "perm-http"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                assert resp.status == 200
+
+        assert stat.S_IMODE(cache_file.stat().st_mode) == 0o600
+        assert stat.S_IMODE(trace_file.stat().st_mode) == 0o600
+
+        # Unix-socket OpenAI HTTP proxy also writes 0600 credentialed trace files.
+        unix_sock = sock_dir / "perm.sock"
+        with HostInterceptionProxy(cred_profile) as u_proxy:
+            bound = u_proxy.start_unix_http_server(
+                unix_sock,
+                upstream_base_url="mock://offline",
+                trace_out=unix_trace_file,
+            )
+            with LocalHttpToUnixBridge(bound, host="127.0.0.1", port=0) as bridge:
+                bh, bp = bridge.start()
+                req_u = urllib.request.Request(
+                    f"http://{bh}:{bp}/v1/chat/completions",
+                    data=json.dumps({"model": "mock", "messages": []}).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "X-Session-Id": "perm-unix"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_u, timeout=5) as resp_u:
+                    assert resp_u.status == 200
+        assert stat.S_IMODE(unix_trace_file.stat().st_mode) == 0o600
+
+        # Pre-existing group/world-readable cache or trace file fails closed before serving.
+        broad_cache = tmp_path / "broad_proxy_cache.jsonl"
+        broad_cache.write_text("", encoding="utf-8")
+        broad_cache.chmod(0o644)
+        with pytest.raises(PermissionError, match="chmod 600"):
+            HostInterceptionProxy(cred_profile, cache_path=broad_cache)
+
+        broad_trace = tmp_path / "broad_proxy_trace.jsonl"
+        broad_trace.write_text("", encoding="utf-8")
+        broad_trace.chmod(0o644)
+        with HostInterceptionProxy(cred_profile) as bad_http:
+            with pytest.raises(PermissionError, match="chmod 600"):
+                bad_http.start_http_server(
+                    "127.0.0.1",
+                    0,
+                    upstream_base_url="mock://offline",
+                    trace_out=broad_trace,
+                )
+            with pytest.raises(PermissionError, match="chmod 600"):
+                bad_http.start_unix_http_server(
+                    sock_dir / "bad.sock",
+                    upstream_base_url="mock://offline",
+                    trace_out=broad_trace,
+                )
+
+        # Open-access proxy preserves standard umask behavior (0644 under umask 022).
+        open_profile = IsolationProfile(name="eicu-perms", dataset_tier=DatasetTier.OPEN_ACCESS)
+        open_cache = tmp_path / "open_proxy_cache.jsonl"
+        open_trace = tmp_path / "open_proxy_trace.jsonl"
+        with HostInterceptionProxy(open_profile, cache_path=open_cache) as open_proxy:
+            oh, op = open_proxy.start_http_server(
+                "127.0.0.1",
+                0,
+                upstream_base_url="mock://offline",
+                trace_out=open_trace,
+            )
+            req_o = urllib.request.Request(
+                f"http://{oh}:{op}/v1/chat/completions",
+                data=json.dumps({"model": "mock", "messages": []}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "X-Session-Id": "perm-open"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_o, timeout=5) as resp_o:
+                assert resp_o.status == 200
+        assert stat.S_IMODE(open_cache.stat().st_mode) == 0o644
+        assert stat.S_IMODE(open_trace.stat().st_mode) == 0o644
+    finally:
+        os.umask(prev_umask)
+

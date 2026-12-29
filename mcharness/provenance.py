@@ -14,12 +14,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
+import stat
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from mcharness.proxy import TraceRecord
 
@@ -369,14 +371,69 @@ def make_call_cache_key(
     ).hexdigest()
 
 
+def _check_private_mode(target: Path, mode: int) -> None:
+    if mode & 0o077:
+        raise PermissionError(
+            f"Refusing credentialed file {target} with overly broad permissions "
+            f"({oct(mode)}); tighten to owner-only with 'chmod 600 {target}' before reusing."
+        )
+
+
+def assert_private_file_permissions(path: str | Path) -> None:
+    """Fail closed if an existing credentialed file is group- or world-accessible."""
+    target = Path(path)
+    if os.name != "posix":  # pragma: no cover
+        return
+    if target.is_symlink():
+        raise PermissionError(
+            f"Refusing symlink {target} for credentialed file; use a regular owner-only file."
+        )
+    if not target.exists():
+        return
+    _check_private_mode(target, stat.S_IMODE(target.lstat().st_mode))
+
+
+def open_private_text_file(path: str | Path, *, append: bool = True) -> IO[str]:
+    """Open a text file created atomically with 0600 permissions for credentialed data."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    assert_private_file_permissions(target)
+    flags = os.O_CREAT | os.O_WRONLY | (os.O_APPEND if append else os.O_TRUNC)
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(target, flags | nofollow, 0o600)
+    try:
+        if os.name == "posix":  # pragma: no branch
+            _check_private_mode(target, stat.S_IMODE(os.fstat(fd).st_mode))
+    except BaseException:  # pragma: no cover
+        os.close(fd)
+        raise
+    return os.fdopen(fd, "a" if append else "w", encoding="utf-8")
+
+
 class SHA256CallCache:
     """Append-only SHA-256 JSONL cache for deterministic offline replay."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, private: bool = False) -> None:
         self.path = Path(path)
+        self.private = bool(private)
         self._entries: dict[str, dict[str, Any]] = {}
+        if self.private:
+            assert_private_file_permissions(self.path)
         if self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
+            if self.private:
+                nofollow = getattr(os, "O_NOFOLLOW", 0)
+                fd = os.open(self.path, os.O_RDONLY | nofollow)
+                try:
+                    if os.name == "posix":  # pragma: no branch
+                        _check_private_mode(self.path, stat.S_IMODE(os.fstat(fd).st_mode))
+                except BaseException:  # pragma: no cover
+                    os.close(fd)
+                    raise
+                with os.fdopen(fd, "r", encoding="utf-8") as fh:
+                    text = fh.read()
+            else:
+                text = self.path.read_text(encoding="utf-8")
+            for line in text.splitlines():
                 if not line.strip():
                     continue
                 row = json.loads(line)
@@ -389,8 +446,12 @@ class SHA256CallCache:
         record = {"cache_key": cache_key, "response": dict(response)}
         self._entries[cache_key] = record
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, sort_keys=True) + "\n")
+        if self.private:
+            with open_private_text_file(self.path, append=True) as fh:
+                fh.write(json.dumps(record, sort_keys=True) + "\n")
+        else:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, sort_keys=True) + "\n")
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -513,7 +574,15 @@ def export_prime_rl_rollouts(
         lines.append(json.dumps(row, sort_keys=True))
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    text = "\n".join(lines) + ("\n" if lines else "")
+    has_cred = allow_credentialed_local or any(
+        t.dataset_tier == "credentialed" for t in traces if t.allowed
+    )
+    if has_cred:
+        with open_private_text_file(target, append=False) as fh:
+            fh.write(text)
+    else:
+        target.write_text(text, encoding="utf-8")
     return target
 
 

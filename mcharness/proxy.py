@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from mcharness.config import IsolationProfile
+from mcharness.config import DatasetTier, IsolationProfile
 
 _ROUTE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
@@ -298,7 +298,10 @@ class HostInterceptionProxy:
         if cache_path is not None:
             from mcharness.provenance import SHA256CallCache
 
-            self._cache = SHA256CallCache(cache_path)
+            self._cache = SHA256CallCache(
+                cache_path,
+                private=(profile.dataset_tier is DatasetTier.CREDENTIALED),
+            )
         self.cache_hits = 0
         self.cache_misses = 0
         self._traces: list[TraceRecord] = []
@@ -629,6 +632,10 @@ class HostInterceptionProxy:
                 f"HTTP interception proxy must bind to loopback only, got {host!r}"
             )
         self.profile.validate_endpoint(upstream_base_url)
+        if trace_out is not None and self.profile.dataset_tier is DatasetTier.CREDENTIALED:
+            from mcharness.provenance import assert_private_file_permissions
+
+            assert_private_file_permissions(trace_out)
         validated_routes, handlers = self._prepare_routes(
             routes,
             route_upstreams,
@@ -683,6 +690,10 @@ class HostInterceptionProxy:
         the host proxy solely through a mounted Unix socket (zero host TCP access).
         """
         self.profile.validate_endpoint(upstream_base_url)
+        if trace_out is not None and self.profile.dataset_tier is DatasetTier.CREDENTIALED:
+            from mcharness.provenance import assert_private_file_permissions
+
+            assert_private_file_permissions(trace_out)
         validated_routes, handlers = self._prepare_routes(
             routes,
             route_upstreams,
@@ -995,8 +1006,14 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
             record_line = json.dumps(trace.to_dict(), sort_keys=True) + "\n"
             with self.server.trace_lock:
                 self.server.trace_out.parent.mkdir(parents=True, exist_ok=True)
-                with self.server.trace_out.open("a", encoding="utf-8") as fh:
-                    fh.write(record_line)
+                if self.server.proxy.profile.dataset_tier is DatasetTier.CREDENTIALED:
+                    from mcharness.provenance import open_private_text_file
+
+                    with open_private_text_file(self.server.trace_out, append=True) as fh:
+                        fh.write(record_line)
+                else:
+                    with self.server.trace_out.open("a", encoding="utf-8") as fh:
+                        fh.write(record_line)
 
         if resp.status == "error":
             self._write_json(
