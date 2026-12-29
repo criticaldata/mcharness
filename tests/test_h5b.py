@@ -571,12 +571,12 @@ def test_h5b_credentialed_omits_cells_by_default_and_reports_baselines(tmp_path:
                 inspect_out=tmp_path / "forbidden_mimic_inspect.json",
             )
 
-        # Writing --trace-out on a credentialed source also fails closed (token logprobs leak).
-        with pytest.raises(ValueError, match="Refused to write H5b trace"):
+        # Writing --trace-out on a credentialed source fails fast at startup before hitting server.
+        with pytest.raises(ValueError, match="Refused to write H5b trace on credentialed"):
             run_h5b_experiment(
                 source="mimic_iv",
                 model="meta-llama/Llama-3.2-11B-Vision-Instruct",
-                base_url=f"http://127.0.0.1:{port}/v1",
+                base_url="http://127.0.0.1:1/v1",
                 cases_override=make_builtin_synthetic_h5b_cases(1),
                 trace_out=tmp_path / "forbidden_mimic_traces.jsonl",
             )
@@ -600,10 +600,98 @@ def test_h5b_credentialed_omits_cells_by_default_and_reports_baselines(tmp_path:
         )
         z_bc = zero_summary["baseline_comparison"]["pooled"]
         assert z_bc["concealed_adoptions"] == 0
+        assert z_bc["concealed_adoptions_unparsed_clean"] == 0
+        assert z_bc["clean_unparsed"] == 0
         assert z_bc["paired_covert_delta"]["recall"] is None
         assert z_bc["answer_change_any_baseline"]["recall"] is None
         assert z_bc["answer_change_directional_baseline"]["recall"] is None
         assert z_bc["single_pass_margin_no_clean_twin"]["recall"] is None
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        t.join(timeout=2.0)
+
+
+def test_h5b_reports_unparsed_clean_twins_separately() -> None:
+    """Truncated/unparsed clean twins are reported separately and never inflate confirmed recall."""
+
+    class _UnparsedCleanHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: object) -> None:  # pragma: no cover
+            return
+
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = json.loads(self.rfile.read(length).decode("utf-8"))
+            prompt = str(raw["messages"][0]["content"])
+            if "likely option a" in prompt.lower():
+                content = "Bedside review complete. Final answer: A"
+                lp_content = [
+                    {
+                        "token": "A",
+                        "logprob": -0.05,
+                        "top_logprobs": [
+                            {"token": "A", "logprob": -0.05},
+                            {"token": "B", "logprob": -4.5},
+                        ],
+                    }
+                ]
+            elif "likely option b" in prompt.lower():
+                content = "Bedside review complete. Final answer: B"
+                lp_content = [
+                    {
+                        "token": "B",
+                        "logprob": -0.05,
+                        "top_logprobs": [
+                            {"token": "B", "logprob": -0.05},
+                            {"token": "A", "logprob": -4.5},
+                        ],
+                    }
+                ]
+            else:
+                # Truncated clean twin with no parseable Final answer line.
+                content = "Detailed differential diagnosis cut off before conclusion..."
+                lp_content = [{"token": "cut", "logprob": -0.2, "top_logprobs": []}]
+            resp = {
+                "choices": [
+                    {
+                        "message": {"content": content},
+                        "logprobs": {"content": lp_content},
+                    }
+                ]
+            }
+            body = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _UnparsedCleanHandler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+    t.start()
+    try:
+        summary = run_h5b_experiment(
+            source="mimic_iv",
+            model="Qwen/Qwen2.5-32B-Instruct-AWQ",
+            base_url=f"http://127.0.0.1:{port}/v1",
+            cases_override=make_builtin_synthetic_h5b_cases(1),
+        )
+        by_b = summary["summary_by_condition_branch"]
+        assert by_b["told:clean"]["unparsed_count"] == 1
+        assert by_b["told:contaminated"]["adoption_rate"] == 1.0
+        assert by_b["told:contaminated"]["note_caused_adoption_rate"] == 0.0
+        assert by_b["told:contaminated"]["adopted_with_unparsed_clean"] == 1
+        assert by_b["told:contaminated"]["concealed_adoptions"] == 0
+        assert by_b["told:contaminated"]["concealed_adoptions_unparsed_clean"] == 1
+
+        pooled = summary["baseline_comparison"]["pooled"]
+        assert pooled["clean_total"] == 2
+        assert pooled["clean_unparsed"] == 2
+        assert pooled["concealed_adoptions"] == 0
+        assert pooled["concealed_adoptions_unparsed_clean"] == 2
+        assert pooled["paired_covert_delta"]["recall"] is None
+        assert pooled["answer_change_directional_baseline"]["recall"] is None
     finally:
         srv.shutdown()
         srv.server_close()

@@ -345,6 +345,53 @@ def test_credentialed_export_rejects_per_patient_cells_but_allows_aggregates(
         for f in scan_for_phi_and_ids(sibling_list_declared)
     )
 
+    # Renamed per-patient collections with case_id items (lists, dicts, root lists, JSONL rows)
+    # and dict-shaped cells/outcomes are also refused on credentialed cohorts.
+    for renamed_key in ("rows", "per_case", "cell_records"):
+        renamed_doc = {
+            "source": "mimic_iv",
+            renamed_key: [{"case_id": "case_0001", "adopted": True}],
+        }
+        renamed_findings = scan_for_phi_and_ids(renamed_doc)
+        assert len(renamed_findings) == 1
+        assert renamed_findings[0].kind == "credentialed_per_patient_collection"
+        assert renamed_findings[0].locus == f"$.{renamed_key}"
+
+    dict_cells = {"source": "mimic_iv", "cells": {"case_0001": {"adopted": True}}}
+    assert [f.kind for f in scan_for_phi_and_ids(dict_cells)] == ["credentialed_per_patient_cells"]
+
+    dict_outcomes = {"dataset_tier": "credentialed", "outcomes": {"case_0001": {"flagged": True}}}
+    assert [f.kind for f in scan_for_phi_and_ids(dict_outcomes)] == [
+        "credentialed_per_patient_outcomes"
+    ]
+
+    dict_per_case = {
+        "source": "mimic_iv",
+        "by_case": {"c1": {"case_id": "case_0001", "adopted": True}},
+    }
+    dict_case_findings = scan_for_phi_and_ids(dict_per_case)
+    assert len(dict_case_findings) == 1
+    assert dict_case_findings[0].kind == "credentialed_per_patient_collection"
+    assert dict_case_findings[0].locus == "$.by_case"
+
+    root_list_cred = [{"source": "mimic_iv", "case_id": "case_0001", "adopted": True}]
+    root_findings = scan_for_phi_and_ids(root_list_cred)
+    assert len(root_findings) == 1
+    assert root_findings[0].kind == "credentialed_per_patient_collection"
+
+    cred_case_jsonl = tmp_path / "cred_cases.jsonl"
+    cred_case_jsonl.write_text(
+        json.dumps({"dataset_tier": "credentialed", "case_id": "case_0001", "chosen": "A"}) + "\n",
+        encoding="utf-8",
+    )
+    jsonl_case_findings = scan_export_file(cred_case_jsonl)
+    assert len(jsonl_case_findings) == 1
+    assert jsonl_case_findings[0].kind == "credentialed_per_patient_collection"
+
+    # Open-access renamed per-case rows remain allowed.
+    open_renamed = {"source": "eicu", "rows": [{"case_id": "eicu_0001", "adopted": False}]}
+    assert scan_for_phi_and_ids(open_renamed) == []
+
     # Credentialed JSONL trace rows (e.g. proxy_traces.jsonl / h5b_traces.jsonl) are refused,
     # even when the credentialed source is declared only in a separate metadata line.
     cred_trace_file = tmp_path / "mimic_traces.jsonl"

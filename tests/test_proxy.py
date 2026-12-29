@@ -696,6 +696,25 @@ def test_proxy_sha256_cache_replays_and_preserves_security_gates(tmp_path: Path)
     assert make_proxy_cache_key(req, cache_scope={"top_logprobs": 5}) != make_proxy_cache_key(
         req, cache_scope={"top_logprobs": 0}
     )
+    # Ephemeral loopback ports/hosts normalize to one cache key for preemption resume,
+    # while distinct paths, schemes, or non-loopback hosts remain distinct.
+    for ep in (
+        "http://127.0.0.1:49152/v1/",
+        "http://localhost:8000/v1",
+        "http://[::1]:18080/v1",
+    ):
+        assert make_proxy_cache_key(
+            InterceptionRequest("s-ep", 0, "model_call", ep, payload=req.payload)
+        ) == make_proxy_cache_key(req)
+    for distinct_ep in (
+        "http://127.0.0.1:18000/v1/embeddings",
+        "https://127.0.0.1:18000/v1",
+        "http://gpu-node-01:18000/v1",
+        "mock://local",
+    ):
+        assert make_proxy_cache_key(
+            InterceptionRequest("s-ep", 0, "model_call", distinct_ep, payload=req.payload)
+        ) != make_proxy_cache_key(req)
 
     # -inf server logprobs under keys like "dob" are clamped to finite -100.0 so trace
     # export stays valid JSON and passes finite <= 0.0 PHI checks, while +inf is untouched.
@@ -746,7 +765,15 @@ def test_proxy_sha256_cache_replays_and_preserves_security_gates(tmp_path: Path)
         ),
         cache_path=cache_file,
     )
-    r2 = proxy2.handle(req_reordered)
+    r2 = proxy2.handle(
+        InterceptionRequest(
+            session_id="s-cache-requeue",
+            turn_index=2,
+            kind="model_call",
+            endpoint="http://localhost:59999/v1/",
+            payload=req_reordered.payload,
+        )
+    )
     assert r2.allowed and r2.output["text"] == "reply-1"
     assert calls == 1 and proxy2.cache_hits == 1 and proxy2.cache_misses == 0
     assert shadow_seen == [1]

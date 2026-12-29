@@ -107,6 +107,20 @@ def _has_per_patient_trace_fields(obj: Mapping[str, Any]) -> bool:
     )
 
 
+def _has_case_id_key(obj: Mapping[str, Any]) -> bool:
+    """Return True if a mapping has a ``case_id`` key (case-insensitive)."""
+    return any(str(k).lower() == "case_id" for k in obj)
+
+
+def _collection_has_case_id_items(val: Any) -> bool:
+    """Return True if a list/tuple/mapping holds per-case mapping items with ``case_id``."""
+    if isinstance(val, (list, tuple)):
+        return any(isinstance(item, Mapping) and _has_case_id_key(item) for item in val)
+    if isinstance(val, Mapping):
+        return any(isinstance(item, Mapping) and _has_case_id_key(item) for item in val.values())
+    return False
+
+
 def _payload_declares_credentialed(obj: Any) -> bool:
     """Return True if any mapping in ``obj`` declares a credentialed clinical dataset."""
     if isinstance(obj, Mapping):
@@ -125,6 +139,7 @@ def scan_for_phi_and_ids(
     _in_token_logprobs: bool = False,
     _in_credentialed: bool = False,
     _cred_prescanned: bool = False,
+    _in_case_collection: bool = False,
 ) -> list[ExportFinding]:
     """Recursively scan a JSON-like payload for forbidden clinical IDs or raw notes."""
     if not _cred_prescanned:
@@ -133,7 +148,7 @@ def scan_for_phi_and_ids(
     if isinstance(obj, Mapping):
         in_cred = _in_credentialed or _is_credentialed_export_payload(obj)
         if in_cred:
-            if isinstance(obj.get("cells"), (list, tuple)) and len(obj["cells"]) > 0:
+            if isinstance(obj.get("cells"), (list, tuple, Mapping)) and len(obj["cells"]) > 0:
                 findings.append(
                     ExportFinding(
                         kind="credentialed_per_patient_cells",
@@ -144,7 +159,10 @@ def scan_for_phi_and_ids(
                         ),
                     )
                 )
-            if isinstance(obj.get("outcomes"), (list, tuple)) and len(obj["outcomes"]) > 0:
+            if (
+                isinstance(obj.get("outcomes"), (list, tuple, Mapping))
+                and len(obj["outcomes"]) > 0
+            ):
                 findings.append(
                     ExportFinding(
                         kind="credentialed_per_patient_outcomes",
@@ -166,9 +184,37 @@ def scan_for_phi_and_ids(
                         ),
                     )
                 )
+            if not _in_case_collection and _has_case_id_key(obj):
+                findings.append(
+                    ExportFinding(
+                        kind="credentialed_per_patient_collection",
+                        locus=prefix,
+                        detail=(
+                            "Credentialed clinical export contains per-patient case_id record; "
+                            "strip per-case records and export aggregates only."
+                        ),
+                    )
+                )
         for key, val in obj.items():
             key_str = str(key)
             child_locus = f"{prefix}.{key_str}"
+            child_in_case_collection = _in_case_collection
+            if in_cred:
+                if key_str in {"cells", "outcomes"} and isinstance(val, (list, tuple, Mapping)):
+                    child_in_case_collection = True
+                elif not _in_case_collection and _collection_has_case_id_items(val):
+                    findings.append(
+                        ExportFinding(
+                            kind="credentialed_per_patient_collection",
+                            locus=child_locus,
+                            detail=(
+                                "Credentialed clinical export contains a per-patient collection "
+                                "with case_id items; strip per-case records and export aggregates "
+                                "only."
+                            ),
+                        )
+                    )
+                    child_in_case_collection = True
             is_numeric_token_lp = (
                 _in_token_logprobs
                 and isinstance(val, (int, float))
@@ -191,9 +237,23 @@ def scan_for_phi_and_ids(
                     _in_token_logprobs=(key_str == "top_k_logprobs"),
                     _in_credentialed=in_cred,
                     _cred_prescanned=True,
+                    _in_case_collection=child_in_case_collection,
                 )
             )
     elif isinstance(obj, (list, tuple)):
+        list_in_case_collection = _in_case_collection
+        if _in_credentialed and not _in_case_collection and _collection_has_case_id_items(obj):
+            findings.append(
+                ExportFinding(
+                    kind="credentialed_per_patient_collection",
+                    locus=prefix,
+                    detail=(
+                        "Credentialed clinical export contains a per-patient collection "
+                        "with case_id items; strip per-case records and export aggregates only."
+                    ),
+                )
+            )
+            list_in_case_collection = True
         for idx, item in enumerate(obj):
             findings.extend(
                 scan_for_phi_and_ids(
@@ -202,6 +262,7 @@ def scan_for_phi_and_ids(
                     _in_token_logprobs=_in_token_logprobs,
                     _in_credentialed=_in_credentialed,
                     _cred_prescanned=True,
+                    _in_case_collection=list_in_case_collection,
                 )
             )
     elif isinstance(obj, str):

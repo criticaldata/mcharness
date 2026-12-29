@@ -13,6 +13,7 @@ mounted Unix domain socket (or local loopback endpoint). Outside the sandbox,
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
 import re
@@ -21,6 +22,7 @@ import socketserver
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
@@ -233,6 +235,26 @@ def _default_mock_upstream(req: InterceptionRequest) -> dict[str, Any]:
     }
 
 
+def _normalize_cache_endpoint(endpoint: str) -> str:
+    """Normalize ephemeral loopback host/port so cache keys survive local restarts."""
+    raw = endpoint.strip()
+    parsed = urllib.parse.urlsplit(raw)
+    scheme = parsed.scheme.lower()
+    host = (parsed.hostname or "").lower()
+    if scheme in {"http", "https"} and host:
+        is_loopback = host == "localhost"
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                is_loopback = False
+        if is_loopback:
+            path = parsed.path.rstrip("/")
+            query = f"?{parsed.query}" if parsed.query else ""
+            return f"{scheme}://loopback{path}{query}"
+    return raw
+
+
 def make_proxy_cache_key(
     request: InterceptionRequest,
     *,
@@ -241,7 +263,7 @@ def make_proxy_cache_key(
     """Compute a deterministic SHA-256 cache key for an intercepted request."""
     key_doc: dict[str, Any] = {
         "kind": request.kind,
-        "endpoint": request.endpoint,
+        "endpoint": _normalize_cache_endpoint(request.endpoint),
         "payload": request.payload,
     }
     if cache_scope:
