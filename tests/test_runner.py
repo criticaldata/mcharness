@@ -254,6 +254,88 @@ def test_run_command_isolated_container_unix_proxy_bridge(
     assert seen[0]["env"]["LOCAL_API_BASE_URL"] == "http://127.0.0.1:18123/v1"
 
 
+def test_bwrap_proxy_bridge_uses_resolved_host_python_and_binds_non_usr_prefix(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from mcharness.config import MountSpec
+    from mcharness.sandbox import resolve_bwrap_python
+
+    # System Python under /usr needs no extra mount.
+    py_usr, mounts_usr = resolve_bwrap_python("/usr/bin/python3.12", base_prefix="/usr")
+    assert py_usr == "/usr/bin/python3.12"
+    assert mounts_usr == ()
+
+    # Non-/usr prefix (e.g. ORCD miniforge/module Python) is ro-bound once; existing mounts deduped.
+    orcd_prefix = "/orcd/software/core/001/pkg/miniforge/24.3.0-0"
+    orcd_py = f"{orcd_prefix}/bin/python3.12"
+    py_orcd, mounts_orcd = resolve_bwrap_python(orcd_py, base_prefix=orcd_prefix)
+    assert py_orcd == orcd_py
+    assert mounts_orcd == (MountSpec(orcd_prefix, orcd_prefix, read_only=True),)
+    _, mounts_dedup = resolve_bwrap_python(
+        orcd_py,
+        base_prefix=orcd_prefix,
+        existing_mounts=(MountSpec(orcd_prefix, orcd_prefix, read_only=True),),
+    )
+    assert mounts_dedup == ()
+
+    # Separate executable parent dir outside base_prefix is also ro-bound.
+    _, mounts_split = resolve_bwrap_python(
+        "/opt/custom/bin/python3.12", base_prefix="/opt/custom_lib/py312"
+    )
+    assert mounts_split == (
+        MountSpec("/opt/custom_lib/py312", "/opt/custom_lib/py312", read_only=True),
+        MountSpec("/opt/custom/bin", "/opt/custom/bin", read_only=True),
+    )
+
+    # Verify runner.py wires the resolved interpreter + extra mount into bwrap --with-proxy.
+    captured: list[dict[str, object]] = []
+
+    def _fake_run(self: SandboxRunner, command, *, workdir=None, timeout=None, **_kwargs):
+        captured.append({"command": list(command), "mounts": list(self.profile.mounts)})
+        return SandboxExecResult(
+            argv=tuple(command),
+            returncode=0,
+            stdout="ok\n",
+            stderr="",
+            duration_seconds=0.01,
+            backend=self.profile.backend,
+        )
+
+    monkeypatch.setattr(SandboxRunner, "run", _fake_run)
+    monkeypatch.setattr(sys, "executable", orcd_py)
+    monkeypatch.setattr(sys, "base_prefix", orcd_prefix)
+    run_command_isolated(
+        ["python3", "-c", "print('ok')"],
+        tier=DatasetTier.SYNTHETIC,
+        backend=SandboxBackend.BWRAP,
+        with_proxy=True,
+        upstream_url="http://127.0.0.1:18000/v1",
+        workdir=str(tmp_path),
+    )
+    assert len(captured) == 1
+    script = captured[0]["command"][2]
+    assert f"{orcd_py} -m mcharness.proxy " in script
+    assert f"{orcd_py} -c " in script
+    assert MountSpec(orcd_prefix, orcd_prefix, read_only=True) in captured[0]["mounts"]
+
+    # Apptainer uses the container image's own python3 and must not bind host Python prefix.
+    captured.clear()
+    run_command_isolated(
+        ["python3", "-c", "print('ok')"],
+        tier=DatasetTier.SYNTHETIC,
+        backend=SandboxBackend.APPTAINER,
+        container_image="/orcd/vllm.sif",
+        with_proxy=True,
+        upstream_url="http://127.0.0.1:18000/v1",
+        workdir=str(tmp_path),
+    )
+    assert len(captured) == 1
+    app_script = captured[0]["command"][2]
+    assert "python3 -m mcharness.proxy " in app_script
+    assert orcd_py not in app_script
+    assert MountSpec(orcd_prefix, orcd_prefix, read_only=True) not in captured[0]["mounts"]
+
+
 def test_generic_quickstart_example_runs_end_to_end(tmp_path: Path) -> None:
     example_path = Path(__file__).resolve().parents[1] / "examples" / "quickstart_generic.py"
     spec = importlib.util.spec_from_file_location("quickstart_generic", example_path)

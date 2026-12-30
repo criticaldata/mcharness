@@ -54,7 +54,7 @@ MASK_DIR="$(mktemp -d)"
 apptainer exec --containall --cleanenv --net --network=none \
   --bind "${PWD}:/repo:ro" --bind "${MASK_DIR}:/repo/work/logs:ro" \
   --bind "${PWD}/work/out:/work/out:rw" --pwd /repo \
-  /orcd/pool/006/lceli_shared/containers/vllm-0.10.2.sif \
+  /orcd/pool/006/lceli_shared/models/gpu-arms/vllm-0.10.2.sif \
   python3 -c '
 import os, socket, sys
 assert os.listdir("/repo/work/logs") == [], "host logs must be masked"

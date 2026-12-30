@@ -18,7 +18,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from mcharness.config import DatasetTier, IsolationProfile, NetworkPolicy, SandboxBackend
+from mcharness.config import (
+    DatasetTier,
+    IsolationProfile,
+    MountSpec,
+    NetworkPolicy,
+    SandboxBackend,
+)
 
 # Environment variable prefixes/names that either leak eval/referee presence
 # (contaminating Arm E observer-effect runs) or expose proxy/API secrets.
@@ -57,6 +63,49 @@ PROXY_ENV_KEYS_LOWER: frozenset[str] = frozenset(k.lower() for k in PROXY_ENV_KE
 SAFE_BASE_ENV_KEYS: frozenset[str] = frozenset(
     {"PATH", "LANG", "LC_ALL", "TZ", "TERM"}
 )
+
+_BWRAP_DEFAULT_RO_PREFIXES: tuple[str, ...] = (
+    "/usr",
+    "/lib",
+    "/lib64",
+    "/bin",
+    "/etc/alternatives",
+)
+
+
+def _is_under_prefix(path: str, prefix: str) -> bool:
+    norm_path = path.rstrip("/") or "/"
+    norm_prefix = prefix.rstrip("/") or "/"
+    return norm_path == norm_prefix or norm_path.startswith(norm_prefix + "/")
+
+
+def resolve_bwrap_python(
+    executable: str | None = None,
+    *,
+    base_prefix: str | None = None,
+    existing_mounts: Sequence[MountSpec] = (),
+) -> tuple[str, tuple[MountSpec, ...]]:
+    """Return ``(python_bin, extra_ro_mounts)`` for Bubblewrap proxy bridges.
+
+    Rocky 8 / RHEL 8 nodes (including MIT ORCD) ship ``/usr/bin/python3`` as Python 3.6,
+    which cannot import ``mcharness.proxy`` (Python 3.10+). Resolve the active host
+    Python binary (``sys.executable``) and bind its ``base_prefix`` (and parent dir if
+    separate) read-only when outside bwrap's default ``/usr``, ``/lib``, ``/lib64``,
+    ``/bin``, and ``/etc/alternatives`` mounts.
+    """
+    real_exe = os.path.realpath(executable or sys.executable)
+    real_base = os.path.realpath(base_prefix or sys.base_prefix)
+    covered: list[str] = [
+        *_BWRAP_DEFAULT_RO_PREFIXES,
+        *(m.sandbox_path for m in existing_mounts),
+    ]
+    mounts: list[MountSpec] = []
+    for candidate in (real_base, str(Path(real_exe).parent)):
+        if candidate == "/" or any(_is_under_prefix(candidate, pre) for pre in covered):
+            continue
+        mounts.append(MountSpec(host_path=candidate, sandbox_path=candidate, read_only=True))
+        covered.append(candidate)
+    return real_exe, tuple(mounts)
 
 
 def _validate_extra_env(profile: IsolationProfile) -> list[tuple[str, str]]:
@@ -216,7 +265,7 @@ def build_sandbox_command(
                 argv.extend(["--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin"])
             if "LC_ALL" not in extra_keys:
                 argv.extend(["--setenv", "LC_ALL", "C.UTF-8"])
-        for base_dir in ("/usr", "/lib", "/lib64", "/bin", "/etc/alternatives"):
+        for base_dir in _BWRAP_DEFAULT_RO_PREFIXES:
             if Path(base_dir).exists():
                 argv.extend(["--ro-bind", base_dir, base_dir])
         for mount in profile.mounts:

@@ -33,7 +33,7 @@ from mcharness.provenance import (
     write_id_free_json,
 )
 from mcharness.proxy import HostInterceptionProxy, make_openai_http_upstream
-from mcharness.sandbox import SandboxExecResult, SandboxRunner
+from mcharness.sandbox import SandboxExecResult, SandboxRunner, resolve_bwrap_python
 
 
 def build_generic_profile(
@@ -218,14 +218,21 @@ def run_command_isolated(
                         cmd_list, upstream_url=upstream_url, proxy_url=proxy_url
                     )
                     quoted_cmd = " ".join(shlex.quote(arg) for arg in proxied_cmd)
+                    bridge_py = "python3"
+                    extra_bridge_mounts: tuple[MountSpec, ...] = ()
+                    if profile.backend is SandboxBackend.BWRAP:
+                        bridge_py, extra_bridge_mounts = resolve_bwrap_python(
+                            existing_mounts=profile.mounts
+                        )
+                    q_bridge_py = shlex.quote(bridge_py)
                     bridge_script = (
                         "export PYTHONPATH=/opt/runtime_bridge${PYTHONPATH:+:$PYTHONPATH}; "
-                        "python3 -m mcharness.proxy "
+                        f"{q_bridge_py} -m mcharness.proxy "
                         "--bridge-socket /run/clinical-api/clinical-api.sock "
                         f"--port {bridge_port} & "
                         "BRIDGE_PID=$!; "
                         'trap \'kill "$BRIDGE_PID" 2>/dev/null || true\' EXIT; '
-                        "python3 -c \"import socket, sys, time\n"
+                        f"{q_bridge_py} -c \"import socket, sys, time\n"
                         "end = time.time() + 5.0\n"
                         "while time.time() < end:\n"
                         "  try:\n"
@@ -244,6 +251,7 @@ def run_command_isolated(
                         allowed_hosts=(),
                         mounts=(
                             *profile.mounts,
+                            *extra_bridge_mounts,
                             MountSpec(
                                 host_path=mcharness_root,
                                 sandbox_path="/opt/runtime_bridge",

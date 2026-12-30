@@ -616,6 +616,7 @@ def test_run_arm_with_proxy_subprocess_and_container(
     assert "--bridge-socket /run/clinical-api/clinical-api.sock --port 18080" in shell_cmd
     assert "--base-url http://127.0.0.1:18080/u/u0/v1" in shell_cmd
     assert "Qwen/Qwen2.5-32B-Instruct-AWQ@http://127.0.0.1:18080/u/u1/v1" in shell_cmd
+    assert shell_cmd.startswith(f"{Path(sys.executable).resolve()} -m mcharness.proxy ")
 
     # render-sbatch --with-proxy forwards --protocol and --render-safe and validates presets,
     # and h7-explorations renders python3 -m mcharness.cli run-h7 with /mcharness mounted.
