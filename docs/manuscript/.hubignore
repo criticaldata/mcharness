@@ -1,6 +1,7 @@
 Makefile
 README.md
 build.sh
+prepare_valency_answers.py
 *.aux
 *.bbl
 *.blg

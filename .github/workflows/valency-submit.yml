@@ -8,7 +8,7 @@ on:
         required: false
         default: ""
       work_id:
-        description: "Optional existing Valency Hub work ID (e.g. W_...) for subsequent versions"
+        description: "Optional existing Valency Hub work ID (e.g. UUID) for subsequent versions"
         required: false
         default: ""
       review_choice:
@@ -43,61 +43,90 @@ jobs:
           echo "$VALENCY_INSTALL_DIR" >> "$GITHUB_PATH"
           "$VALENCY_INSTALL_DIR/valency" --version
 
-      - name: Stage manuscript files
+      - name: Compute repository archive SHA-256 and stage manuscript
         shell: bash
         run: |
+          REPO_SHA256="$(git archive --format=tar.gz HEAD | sha256sum | awk '{print $1}')"
+          echo "REPO_ARCHIVE_SHA256=$REPO_SHA256" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/paper"
           cp docs/manuscript/main.pdf docs/manuscript/main.tex docs/manuscript/references.bib docs/manuscript/.hubignore "$RUNNER_TEMP/paper/"
           if [ -f docs/manuscript/valency.toml ]; then
             cp docs/manuscript/valency.toml "$RUNNER_TEMP/paper/"
           fi
 
-      - name: Dry-run and submit draft to Valency Hub
+      - name: Query Valency Hub catalog, build answers, dry-run, and submit draft
         working-directory: ${{ runner.temp }}/paper
         env:
           VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
           VALENCY_ANSWERS_JSON: ${{ secrets.VALENCY_ANSWERS_JSON }}
+          COAUTHOR_EMAILS_JSON: ${{ secrets.COAUTHOR_EMAILS_JSON }}
           VERSION_NOTE: ${{ inputs.version_note }}
           WORK_ID: ${{ inputs.work_id }}
           REVIEW_CHOICE: ${{ inputs.review_choice }}
         run: |
+          set -euo pipefail
           if [ -z "${VALENCY_TOKEN:-}" ]; then
-            echo "::error::VALENCY_TOKEN repository secret is not configured. Create a token at https://hub.valency.io/settings#access-tokens and store it in repository secrets."
+            echo "::error::VALENCY_TOKEN secret is empty in workflow environment. Add VALENCY_TOKEN under Settings > Secrets and variables > Actions on criticaldata/mcharness."
             exit 1
           fi
+
           if [ ! -f valency.toml ]; then
-            if [ -z "${VALENCY_ANSWERS_JSON:-}" ]; then
-              echo "::error::Neither docs/manuscript/valency.toml nor VALENCY_ANSWERS_JSON secret is present."
-              exit 1
+            if [ -n "${VALENCY_ANSWERS_JSON:-}" ]; then
+              printf '%s\n' "$VALENCY_ANSWERS_JSON" > "$RUNNER_TEMP/answers.json"
+            else
+              q_out="$RUNNER_TEMP/questions.json"
+              if ! valency init --questions --tex main.tex --json > "$q_out"; then
+                python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d.get("error", {}), indent=2))' "$q_out" >&2 || true
+                exit 1
+              fi
+              python3 "$GITHUB_WORKSPACE/docs/manuscript/prepare_valency_answers.py" \
+                "$q_out" "$RUNNER_TEMP/answers_url.json" "$RUNNER_TEMP/answers_sha.json"
+              cp "$RUNNER_TEMP/answers_url.json" "$RUNNER_TEMP/answers.json"
             fi
+
             init_out="$(mktemp)"
-            if ! printf '%s\n' "$VALENCY_ANSWERS_JSON" | valency init --answers - --yes --json > "$init_out"; then
-              jq -r '.error // .' "$init_out" >&2 || cat "$init_out" >&2
-              rm -f "$init_out"
-              exit 1
+            if ! valency init --answers "$RUNNER_TEMP/answers.json" --yes --json > "$init_out"; then
+              if [ -f "$RUNNER_TEMP/answers_sha.json" ]; then
+                echo "Public repo URL check declined while repo is private; retrying ancillary commitment via git archive SHA-256..."
+                if ! valency init --answers "$RUNNER_TEMP/answers_sha.json" --yes --json > "$init_out"; then
+                  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); e=d.get("error", d); e.pop("email", None); print(json.dumps(e, indent=2))' "$init_out" >&2 || true
+                  rm -f "$init_out"
+                  exit 1
+                fi
+              else
+                python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); e=d.get("error", d); e.pop("email", None); print(json.dumps(e, indent=2))' "$init_out" >&2 || true
+                rm -f "$init_out"
+                exit 1
+              fi
             fi
             rm -f "$init_out"
           fi
-          extra_args=(--pdf main.pdf --review-choice "$REVIEW_CHOICE")
+
+          extra_args=(--pdf main.pdf --stale-pdf allow --review-choice "$REVIEW_CHOICE")
           if [ -n "$WORK_ID" ]; then
             extra_args+=(--work "$WORK_ID")
           fi
           if [ -n "$VERSION_NOTE" ]; then
             extra_args+=(--version-note "$VERSION_NOTE")
           fi
-          valency submit --dry-run --json "${extra_args[@]}"
+
+          dry_out="$(mktemp)"
+          valency submit --dry-run --json "${extra_args[@]}" > "$dry_out"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps({k: d.get(k) for k in ("paper","plan","review_choice")}, indent=2))' "$dry_out"
+          rm -f "$dry_out"
+
           for attempt in 1 2 3; do
             status=0
             sub_out="$(mktemp)"
             valency submit --yes --json --wait 10m "${extra_args[@]}" > "$sub_out" || status=$?
             if [ "$status" -eq 0 ]; then
-              cat "$sub_out"
+              python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps({k: d.get(k) for k in ("status","work_id","submission_id","review_url","review_choice","title")}, indent=2))' "$sub_out"
               rm -f "$sub_out"
               exit 0
             fi
             retry_flag="$(jq -r '.error.retry // false' "$sub_out" 2>/dev/null || echo false)"
             who_flag="$(jq -r '.error.who // ""' "$sub_out" 2>/dev/null || echo "")"
-            cat "$sub_out" >&2
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps(d.get("error", {}), indent=2))' "$sub_out" >&2 || true
             rm -f "$sub_out"
             if [ "$status" -ne 75 ] || [ "$retry_flag" != "true" ] || [ "$who_flag" = "researcher" ]; then
               exit "$status"
