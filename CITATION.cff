@@ -64,7 +64,7 @@ authors:
     affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Unidad de Inteligencia Artificial, Fundación Valle del Lili"
   - family-names: Lange
     given-names: Maximin
-    affiliation: "King's College London"
+    affiliation: "King's College London, Institute of Psychiatry, Psychology & Neuroscience, Department of Psychosis Studies, London, United Kingdom"
   - family-names: Celi
     given-names: "Leo Anthony"
     email: "lceli@mit.edu"
@@ -104,7 +104,7 @@ preferred-citation:
       affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Unidad de Inteligencia Artificial, Fundación Valle del Lili"
     - family-names: Lange
       given-names: Maximin
-      affiliation: "King's College London"
+      affiliation: "King's College London, Institute of Psychiatry, Psychology & Neuroscience, Department of Psychosis Studies, London, United Kingdom"
     - family-names: Celi
       given-names: "Leo Anthony"
       email: "lceli@mit.edu"

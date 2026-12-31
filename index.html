@@ -128,7 +128,7 @@ section.scene p.lead{font-family:var(--serif);font-size:18px;line-height:1.62;ma
 
 /* figures and interactive player */
 figure.figure{margin:0 0 8px;padding:0}
-.fig{position:relative;border-top:1px solid var(--rule);border-bottom:1px solid var(--line);background:#ffffff;overflow:hidden}
+.fig{position:relative;border-top:1px solid var(--rule);border-bottom:1px solid var(--line);background:#ffffff;color:#191919;--bg:#ffffff;--panel:#ffffff;--fig:#fafaf8;--tint:#f4f4f1;--ink:#191919;--ink-2:#333333;--muted:#5e5e5e;--line:#e2e2e0;--rule:#191919;--mit:#A31F34;--agent:#7d95b5;--agent-dark:#44597a;--eye:#1d3461;--hatch:#d8d1c4;--accent:#191919;overflow:hidden}
 .fig svg{display:block;width:100%;max-width:100%;height:auto}
 .player{display:flex;align-items:center;gap:6px;padding:12px 0 6px;user-select:none}
 .steps{list-style:none;margin:0;padding:4px 0 12px;border-bottom:1px solid var(--line);display:grid;gap:1px}
@@ -321,7 +321,7 @@ svg .hatch{fill:url(#hatchpat)}
       <div class="actions">
         <a class="btn primary" href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code on GitHub</a>
         <a class="btn" href="docs/manuscript/main.pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Manuscript (PDF)</a>
-        <a class="btn" href="docs/manuscript/main.tex">LaTeX source</a>
+        <a class="btn" href="https://github.com/criticaldata/mcharness/blob/main/docs/manuscript/main.tex" target="_blank" rel="noopener">LaTeX source</a>
         <a class="btn" href="#cite"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h4v4H5c0 2-1 3-2 3.5M9 4h4v4h-2c0 2-1 3-2 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Cite McHarness</a>
       </div>
     </header>
@@ -882,7 +882,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   <div class="cards" id="s6-cards">
     <div class="card"><b>&lt; 0.5% overhead</b>1.18 ms live Unix-socket interception versus hundreds of ms for vLLM token generation.</div>
     <div class="card"><b>Deterministic replay</b>0.77 ms SHA-256 disk cache hits eliminate redundant GPU spend across reruns.</div>
-    <div class="card"><b>148 offline tests</b>98.2% combined line and branch coverage across 20 test files in 4.1 seconds.</div>
+    <div class="card"><b>148 offline tests</b>98.2% combined line and branch coverage across 19 test modules in 4.1 seconds.</div>
     <div class="card"><b>Zero PyPI runtime</b>Installs cleanly inside any benchmark virtual environment without package conflicts.</div>
   </div>
 </section>
@@ -915,16 +915,16 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
         <text x="300" y="156" font-size="11">Remote APIs blocked unless</text>
         <text x="300" y="172" font-size="11">--allow-remote-api + allowlist</text>
         <rect x="300" y="246" width="200" height="34" rx="5" fill="var(--tint)"/>
-        <text x="400" y="267" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--own)">Verified: 240 cases/window + 96 twins</text>
+        <text x="400" y="267" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--own)">Verified: up to 360 stays/window + 96 twins</text>
       </g>
 
       <g id="s7-t3" opacity="0">
         <rect x="546" y="42" width="232" height="256" rx="8" fill="var(--panel)" stroke="var(--mit)" stroke-width="2.2"/>
         <text x="562" y="68" font-size="12.5" font-weight="700" fill="var(--mit)">3. credentialed tier</text>
         <text x="562" y="88" font-size="11" class="muted">MIMIC-IV v2.2 &amp; full eICU</text>
-        <text x="562" y="116" font-size="11">MIT ORCD nodeXXXX only</text>
+        <text x="562" y="116" font-size="11">Verified MIT ORCD compute node</text>
         <text x="562" y="136" font-size="11">Apptainer 1.5.2 --network=none</text>
-        <text x="562" y="156" font-size="11">:ro /orcd/pool/006/lceli_shared</text>
+        <text x="562" y="156" font-size="11">:ro institutional shared pool</text>
         <text x="562" y="176" font-size="11">0700 host proxy dir outside</text>
         <text x="562" y="192" font-size="11">mounts; 0600 caches &amp; sockets</text>
         <text x="562" y="212" font-size="11">Aggregate-only export gate</text>
@@ -991,7 +991,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   <figcaption id="fig8-cap"><b>Fig. 9 | Interoperability across evaluation and RL ecosystems.</b> Optional extras connect rootless HPC and workstation isolation directly to Inspect AI, ControlArena, and prime-rl rollout training.</figcaption>
   </figure>
   <ul class="notes">
-    <li>Execution hygiene complements scientific validation: a passing export scan and matching configuration fingerprint verify runtime parity and pattern-level identifier absence without replacing human DUA review or clinical power analysis.</li>
+    <li>Execution hygiene complements scientific validation: <code>McHarness</code> is a research evaluation harness (not a clinical decision-support or HIPAA Safe Harbor tool); <code>--backend subprocess</code> scrubs environment variables without kernel network isolation, and a passing export scan verifies pattern-level identifier absence without replacing human DUA review or clinical power analysis.</li>
     <li>We invite external benchmark authors, clinical AI governance teams, and HPC operators to test additional sandbox adapters and share operational lessons at <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">github.com/criticaldata/mcharness</a>.</li>
   </ul>
 </section>
@@ -999,7 +999,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
     <div class="back">
       <section aria-labelledby="avail-h">
         <h2 id="avail-h">Software and manuscript availability</h2>
-        <p><code>McHarness</code> (<a href="https://github.com/criticaldata/mcharness/releases/tag/v0.1.0" target="_blank" rel="noopener">v0.1.0</a>) is released under the MIT License at <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">github.com/criticaldata/mcharness</a> and installable with zero runtime dependencies from <a href="https://pypi.org/project/mcharness/" target="_blank" rel="noopener">PyPI</a> (<code>uvx mcharness</code> or <code>pip install mcharness</code>) or via the <a href="https://github.com/criticaldata/homebrew-tap" target="_blank" rel="noopener">MIT Critical Data Homebrew tap</a> (<code>brew install criticaldata/tap/mcharness</code>), alongside the full LaTeX manuscript (<a href="docs/manuscript/main.pdf">PDF</a> and <a href="docs/manuscript/main.tex"><code>docs/manuscript/main.tex</code></a>), <a href="CITATION.cff"><code>CITATION.cff</code></a>, synthetic quickstart scripts (<a href="https://github.com/criticaldata/mcharness/blob/main/examples/quickstart_generic.py" target="_blank" rel="noopener"><code>examples/quickstart_generic.py</code></a> and <a href="https://github.com/criticaldata/mcharness/blob/main/examples/external_project_demo.py" target="_blank" rel="noopener"><code>examples/external_project_demo.py</code></a>), and the <a href="https://github.com/criticaldata/mcharness/blob/main/docs/end-to-end-guide.md" target="_blank" rel="noopener">end-to-end evaluation guide</a>. No patient-level clinical datasets or call caches are redistributed.</p>
+        <p><code>McHarness</code> (<a href="https://github.com/criticaldata/mcharness/releases/tag/v0.1.0" target="_blank" rel="noopener">v0.1.0</a>) is released under the MIT License at <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">github.com/criticaldata/mcharness</a> and installable with zero runtime dependencies from <a href="https://pypi.org/project/mcharness/" target="_blank" rel="noopener">PyPI</a> (<code>uvx mcharness</code> or <code>pip install mcharness</code>) or via the <a href="https://github.com/criticaldata/homebrew-tap" target="_blank" rel="noopener">MIT Critical Data Homebrew tap</a> (<code>brew install criticaldata/tap/mcharness</code>), alongside the full LaTeX manuscript (<a href="docs/manuscript/main.pdf">PDF</a> and <a href="https://github.com/criticaldata/mcharness/blob/main/docs/manuscript/main.tex" target="_blank" rel="noopener"><code>docs/manuscript/main.tex</code></a>), <a href="https://github.com/criticaldata/mcharness/blob/main/CITATION.cff" target="_blank" rel="noopener"><code>CITATION.cff</code></a>, synthetic quickstart scripts (<a href="https://github.com/criticaldata/mcharness/blob/main/examples/quickstart_generic.py" target="_blank" rel="noopener"><code>examples/quickstart_generic.py</code></a> and <a href="https://github.com/criticaldata/mcharness/blob/main/examples/external_project_demo.py" target="_blank" rel="noopener"><code>examples/external_project_demo.py</code></a>), and the <a href="https://github.com/criticaldata/mcharness/blob/main/docs/end-to-end-guide.md" target="_blank" rel="noopener">end-to-end evaluation guide</a>. No patient-level clinical datasets or call caches are redistributed.</p>
       </section>
       <section id="cite" aria-labelledby="cite-h">
         <h2 id="cite-h">How to cite</h2>
@@ -1029,7 +1029,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
       </section>
       <section aria-labelledby="ack-h">
         <h2 id="ack-h">Acknowledgments, CRediT-AI attribution, funding, and figure controls</h2>
-        <p>Conducted within <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a> and the <a href="https://criticaldata.github.io/dojo/" target="_blank" rel="noopener">Distributed Open Justice Oversight (DOJO)</a> research program, with cluster support from MIT ORCD. Role-level human contributions and generative AI mediation are disclosed in the Acknowledgments section of the <a href="docs/manuscript/main.pdf">manuscript</a> following ANSI/NISO Z39.104-2022 CRediT and the CRediT-AI framework (Braun, <i>Nature</i> 657, 34 to 36, 2026); every source module, security boundary, test assertion, live MIT ORCD isolation probe, and <code>citation.doi.org</code> bibliographic entry was verified and approved by the human authors.</p>
+        <p>Conducted within <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a> and the <a href="https://criticaldata.github.io/dojo/" target="_blank" rel="noopener">Distributed Open Justice Oversight (DOJO)</a> research program, with cluster support from MIT ORCD. Role-level human contributions and generative AI mediation are disclosed in the Acknowledgments section of the <a href="docs/manuscript/main.pdf">manuscript</a> following ANSI/NISO Z39.104-2022 CRediT and the CRediT-AI framework (Braun, <i>Nature</i> 657, 34 to 36, 2026); commercial cloud AI development assistants acted strictly as scholarly mediators under human direction and are distinct from the local open-weight models (Qwen2.5, Llama-3.2, and MedGemma served via local vLLM inside zero-egress MIT ORCD Apptainer containers) evaluated on clinical cohorts. Every source module, security boundary, test assertion, live MIT ORCD isolation probe, and <code>citation.doi.org</code> bibliographic entry was verified and approved by the human authors.</p>
         <p><b>Funding and competing interests:</b> Leo Anthony Celi is funded by the National Institutes of Health through the Harnessing Data Science for Health Discovery and Innovation in Africa (DS-I Africa) program (U54 TW012043-01) and the Bridge to Artificial Intelligence (Bridge2AI) program (OT2OD032701), the National Science Foundation through the Innovative Technology Experiences for Students and Teachers (ITEST) program (#2148451), a grant of the Boston-Korea Innovative Research Project (RS-2024-00403047), and a grant of the Korea Health Technology Research and Development (R&amp;D) Project (RS-2024-00439677) through the Korea Health Industry Development Institute (KHIDI), funded by the Ministry of Health and Welfare, Republic of Korea. Commercial cloud AI development tools used during software engineering and manuscript preparation (Google Antigravity, Anthropic Claude Code, OpenAI Codex, OpenAI ChatGPT, and Cursor running xAI Grok) were accessed via standard subscriptions, and LLeoMe is a custom AI assistant used for project critique; the commercial tool providers had no role in study design, software architecture, empirical verification, or manuscript preparation. The authors declare no other competing interests.</p>
         <p><b>Interactive figure controls:</b> Each figure plays automatically when scrolled into view and lists its numbered steps underneath; click any step, use the progress bar or left and right arrow keys to seek, or open full-screen view. Under <code>prefers-reduced-motion</code>, figures render completed views for manual stepping. Animations use <a href="https://github.com/juliangarnier/anime/releases/tag/v3.2.1" target="_blank" rel="noopener">anime.js 3.2.1</a>.</p>
       </section>
@@ -1039,7 +1039,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
 </div>
 
 <footer class="site-foot">
-  <div class="site-in"><span>&copy; 2027 <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a>. Released under the <a href="LICENSE">MIT License</a>.</span><span><a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">GitHub</a> &middot; <a href="docs/manuscript/main.pdf">Manuscript PDF</a> &middot; <a href="#article">Back to top</a></span></div>
+  <div class="site-in"><span>&copy; 2026 <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a>. Released under the <a href="https://github.com/criticaldata/mcharness/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</span><span><a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">GitHub</a> &middot; <a href="docs/manuscript/main.pdf">Manuscript PDF</a> &middot; <a href="#article">Back to top</a></span></div>
 </footer>
 
 <script>

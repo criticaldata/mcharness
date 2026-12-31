@@ -1,6 +1,6 @@
 # `mcharness` Architecture
 
-`mcharness` implements a **five-wall benchmark isolation architecture** for reproducible, zero-egress LLM and agent evaluation across **HPC clusters (SLURM + Apptainer)**, Linux workstations (`bwrap`), Docker, and macOS/Apple Silicon—with [`criticaldata/judgemaxxing`](https://github.com/criticaldata/judgemaxxing) included as the flagship worked-out clinical benchmark example.
+`mcharness` implements a **five-wall benchmark isolation architecture** for reproducible, zero-egress LLM and agent evaluation across **HPC clusters (SLURM + Apptainer)**, Linux workstations (`bwrap`), Docker, and macOS/Apple Silicon—with [`criticaldata/judgemaxxing`](https://github.com/criticaldata/judgemaxxing) *(private / pre-publication companion study)* included as the flagship worked-out clinical benchmark example.
 
 ## Five Isolation Walls
 

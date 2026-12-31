@@ -68,6 +68,11 @@ jobs:
         if: ${{ !inputs.check_token_only }}
         shell: bash
         run: |
+          set -euo pipefail
+          if grep -En '\\hlpending|To Be Filled|effort:\s*pending' docs/manuscript/main.tex; then
+            echo "::error::Manuscript still contains unresolved CRediT-AI or placeholder markers; resolve all pending slots before Valency Hub submission."
+            exit 1
+          fi
           REPO_SHA256="$(git archive --format=tar.gz HEAD | sha256sum | awk '{print $1}')"
           echo "REPO_ARCHIVE_SHA256=$REPO_SHA256" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/paper"
@@ -110,7 +115,7 @@ jobs:
             init_out="$(mktemp)"
             if ! valency init --answers "$RUNNER_TEMP/answers.json" --yes --json > "$init_out"; then
               if [ -f "$RUNNER_TEMP/answers_sha.json" ]; then
-                echo "Public repo URL check declined while repo is private; retrying ancillary commitment via git archive SHA-256..."
+                echo "Public repo URL check declined; retrying ancillary commitment via git archive SHA-256..."
                 if ! valency init --answers "$RUNNER_TEMP/answers_sha.json" --yes --json > "$init_out"; then
                   python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); e=d.get("error", d); e.pop("email", None); print(json.dumps(e, indent=2))' "$init_out" >&2 || true
                   rm -f "$init_out"

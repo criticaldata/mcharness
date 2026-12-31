@@ -3,8 +3,8 @@
 Reads Hub's live `reference` catalog and `draft` author book without logging any email
 addresses or tokens, and writes two candidate answers files:
 1. `answers_url.json` linking `https://github.com/criticaldata/mcharness`
-2. `answers_sha.json` linking the SHA-256 commitment of `git archive HEAD` (fallback when
-   the repository is still private on GitHub).
+2. `answers_sha.json` linking the SHA-256 commitment of `git archive HEAD` (fallback if
+   the public repository URL check is unavailable).
 """
 
 from __future__ import annotations
@@ -234,7 +234,17 @@ def build_answers(
             "Project administration",
         ]
     )
-    claude_roles = match_roles(["Software", "Validation", "Resources", "Supervision"])
+    claude_roles = match_roles(
+        [
+            "Methodology",
+            "Software",
+            "Validation",
+            "Resources",
+            "Writing - review and editing",
+            "Supervision",
+            "Project administration",
+        ]
+    )
     openai_roles = match_roles(["Software", "Validation", "Supervision"])
     grok_roles = match_roles(["Validation", "Supervision"])
     lleome_roles = match_roles(["Writing - review and editing", "Supervision"])
@@ -292,13 +302,16 @@ def build_answers(
             build_ai_entry(
                 ["antigravity", "gemini", "google"],
                 ["gemini", "pro", "ultra", "4"],
-                "Google Antigravity (Gemini 4 Neon & Gemini 4 Carbon, effort: High)",
+                (
+                    "Google Antigravity (Gemini 4 Neon, effort: XHigh/High; "
+                    "Gemini 4 Carbon, effort: High)"
+                ),
                 gemini_roles,
             ),
             build_ai_entry(
                 ["claude code", "claude", "anthropic"],
                 ["opus"],
-                "Claude Code (Claude Opus 5.6, effort: Medium)",
+                "Claude Code (Claude Opus 5.6, effort: Medium/Max)",
                 claude_roles,
             ),
             build_ai_entry(
@@ -310,7 +323,7 @@ def build_answers(
             build_ai_entry(
                 ["cursor", "grok", "xai"],
                 ["grok"],
-                "Cursor (xAI Grok 4.7)",
+                "Cursor (xAI Grok 4.7, effort: High Fast)",
                 grok_roles,
             ),
             build_ai_entry(

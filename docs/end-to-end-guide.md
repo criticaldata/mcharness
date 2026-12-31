@@ -13,7 +13,7 @@ validated before using real data.
 
 ## 1. Install and choose an appropriate backend
 
-Prerequisites: Git, Python 3.10 or newer, and access to this repository. The core
+Prerequisites: Git and Python 3.10 or newer (installable directly from PyPI via `pip install mcharness` or `uvx mcharness`, or from this public GitHub repository). The core
 package has no runtime dependencies. Use a virtual environment so its
 installation does not change another project's Python packages.
 
