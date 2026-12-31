@@ -1,8 +1,9 @@
 # MIT ORCD Notes for `mcharness` (Deltas Only)
 
-**Canonical MIT ORCD onboarding guide:** General MIT Kerberos/Duo setup, SSH access, Engaging partitions, GPU inventory, HuggingFace cache configuration, and filesystem quotas live in MIT Critical Data's central cheat sheet:
+**Canonical MIT ORCD onboarding guides:** Public MIT ORCD documentation covers general Kerberos/Duo setup, SSH access, Engaging partitions, GPUs, and filesystems; MIT Critical Data members also maintain an internal cheat sheet:
 
-- [MIT Critical Data ORCD Computing Cheat Sheet (`criticaldata/mit`)](https://github.com/criticaldata/mit/blob/main/docs/onboarding/orcd-mit-access-computing/cheat-sheet-computing-mit-resources.md)
+- [MIT ORCD Official Documentation](https://orcd-docs.mit.edu/) *(public)*
+- [MIT Critical Data ORCD Computing Cheat Sheet (`criticaldata/mit`)](https://github.com/criticaldata/mit/blob/main/docs/onboarding/orcd-mit-access-computing/cheat-sheet-computing-mit-resources.md) *(private / internal to MIT Critical Data members)*
 
 To avoid maintaining two parallel MIT ORCD guides that drift out of sync, this page only documents rules specific to **`mcharness`** and **`judgemaxxing`**.
 

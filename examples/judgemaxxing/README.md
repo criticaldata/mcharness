@@ -1,6 +1,6 @@
 # Worked Example: `criticaldata/judgemaxxing`
 
-[`criticaldata/judgemaxxing`](https://github.com/criticaldata/judgemaxxing) is the flagship production benchmark integrated with `mcharness`. All `judgemaxxing`-specific adapters and CLI subcommands remain first-class, backward-compatible modules in this repository:
+[`criticaldata/judgemaxxing`](https://github.com/criticaldata/judgemaxxing) *(private / pre-publication companion study)* is the flagship production benchmark integrated with `mcharness`. All `judgemaxxing`-specific adapters and CLI subcommands remain first-class, backward-compatible modules in this repository:
 
 - **Adapter & ORCD SLURM registry:** [`mcharness/judgemaxxing.py`](../../mcharness/judgemaxxing.py) — registers all 11 arms (`JUDGEMAXXING_ARMS`), dataset source tiers (`synthetic`, `eicu`, `mimic_iv`, `eicu_full`, `insilico`), and MIT ORCD Apptainer `.sbatch` generation (`mcharness list-arms`, `plan-arm`, `run-arm`, `render-sbatch`).
 - **H5b covert-logprob micro-experiment:** [`mcharness/h5b.py`](../../mcharness/h5b.py) — 1-command shadow logprob audit (`mcharness run-h5b` / `stage3-h5b`).
