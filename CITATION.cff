@@ -1,0 +1,89 @@
+cff-version: 1.2.0
+message: "If you use McHarness (mcharness), its host interception proxy, or its provenance and export schemas in your research or benchmarks, please cite the manuscript below."
+title: "McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation"
+abstract: >-
+  Zero-dependency Python 3.10+ five-wall isolation, out-of-sandbox OpenAI-compatible
+  Unix-domain-socket interception, token-ID prompt-injection rendering, observer-stealth
+  scrubbing, and fail-closed clinical data-use-agreement provenance harness for reproducible
+  large language model and agent evaluation across Apptainer, Linux Bubblewrap, Docker, and
+  local workstations.
+type: software
+version: 0.1.0
+date-released: 2026-12-31
+license: MIT
+repository-code: "https://github.com/criticaldata/mcharness"
+url: "https://criticaldata.github.io/mcharness/"
+keywords:
+  - large language model evaluation
+  - benchmark isolation
+  - agent oversight
+  - host interception proxy
+  - clinical artificial intelligence governance
+  - high-performance computing
+  - Apptainer
+  - Bubblewrap
+authors:
+  - family-names: Umeton
+    given-names: Renato
+    affiliation: "Office of Data Science, St. Jude Children's Research Hospital"
+  - family-names: "Cajas Ordóñez"
+    given-names: "Sebastián Andrés"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
+  - family-names: Kara
+    given-names: "Kaan Alp"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
+  - family-names: Munnangi
+    given-names: Agastya
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Georgia State University"
+  - family-names: Marzullo
+    given-names: Aldo
+    affiliation: "Politecnico di Milano"
+  - family-names: Marzullo
+    given-names: Alessandro
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; University of Massachusetts Amherst"
+  - family-names: "Ocampo Osorio"
+    given-names: Felipe
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Fundación Valle del Lili"
+  - family-names: Lange
+    given-names: Maximin
+    affiliation: "King's College London"
+  - family-names: Celi
+    given-names: "Leo Anthony"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Beth Israel Deaconess Medical Center"
+preferred-citation:
+  type: article
+  title: >-
+    McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for
+    Reproducible Large Language Model and Agent Evaluation
+  year: 2026
+  month: 12
+  journal: "Valency Hub / MIT Critical Data"
+  url: "https://github.com/criticaldata/mcharness/blob/main/docs/manuscript/main.pdf"
+  authors:
+    - family-names: Umeton
+      given-names: Renato
+      affiliation: "Office of Data Science, St. Jude Children's Research Hospital"
+    - family-names: "Cajas Ordóñez"
+      given-names: "Sebastián Andrés"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
+    - family-names: Kara
+      given-names: "Kaan Alp"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
+    - family-names: Munnangi
+      given-names: Agastya
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Georgia State University"
+    - family-names: Marzullo
+      given-names: Aldo
+      affiliation: "Politecnico di Milano"
+    - family-names: Marzullo
+      given-names: Alessandro
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; University of Massachusetts Amherst"
+    - family-names: "Ocampo Osorio"
+      given-names: Felipe
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Fundación Valle del Lili"
+    - family-names: Lange
+      given-names: Maximin
+      affiliation: "King's College London"
+    - family-names: Celi
+      given-names: "Leo Anthony"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Beth Israel Deaconess Medical Center"

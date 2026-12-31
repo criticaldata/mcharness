@@ -1,0 +1,107 @@
+name: Submit manuscript to Valency Hub
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_note:
+        description: "Optional version note (required only when submitting a new version of an existing Valency Hub work)"
+        required: false
+        default: ""
+      work_id:
+        description: "Optional existing Valency Hub work ID (e.g. W_...) for subsequent versions"
+        required: false
+        default: ""
+      review_choice:
+        description: "Valency Hub review and DOI option"
+        required: false
+        default: "review_and_doi"
+        type: choice
+        options:
+          - review_and_doi
+          - review_only
+          - neither
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    env:
+      VALENCY_VERSION: v0.4.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install valency CLI
+        shell: bash
+        env:
+          VALENCY_INSTALL_DIR: ${{ runner.temp }}/bin
+          VALENCY_NO_MODIFY_PATH: 1
+          VALENCY_NO_SKILLS: 1
+        run: |
+          curl -fsSL "https://github.com/valency-oss/valency-cli/releases/download/$VALENCY_VERSION/valency-installer.sh" | sh
+          echo "$VALENCY_INSTALL_DIR" >> "$GITHUB_PATH"
+          "$VALENCY_INSTALL_DIR/valency" --version
+
+      - name: Stage manuscript files
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/paper"
+          cp docs/manuscript/main.pdf docs/manuscript/main.tex docs/manuscript/references.bib docs/manuscript/.hubignore "$RUNNER_TEMP/paper/"
+          if [ -f docs/manuscript/valency.toml ]; then
+            cp docs/manuscript/valency.toml "$RUNNER_TEMP/paper/"
+          fi
+
+      - name: Dry-run and submit draft to Valency Hub
+        working-directory: ${{ runner.temp }}/paper
+        env:
+          VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
+          VALENCY_ANSWERS_JSON: ${{ secrets.VALENCY_ANSWERS_JSON }}
+          VERSION_NOTE: ${{ inputs.version_note }}
+          WORK_ID: ${{ inputs.work_id }}
+          REVIEW_CHOICE: ${{ inputs.review_choice }}
+        run: |
+          if [ -z "${VALENCY_TOKEN:-}" ]; then
+            echo "::error::VALENCY_TOKEN repository secret is not configured. Create a token at https://hub.valency.io/settings#access-tokens and store it in repository secrets."
+            exit 1
+          fi
+          if [ ! -f valency.toml ]; then
+            if [ -z "${VALENCY_ANSWERS_JSON:-}" ]; then
+              echo "::error::Neither docs/manuscript/valency.toml nor VALENCY_ANSWERS_JSON secret is present."
+              exit 1
+            fi
+            init_out="$(mktemp)"
+            if ! printf '%s\n' "$VALENCY_ANSWERS_JSON" | valency init --answers - --yes --json > "$init_out"; then
+              jq -r '.error // .' "$init_out" >&2 || cat "$init_out" >&2
+              rm -f "$init_out"
+              exit 1
+            fi
+            rm -f "$init_out"
+          fi
+          extra_args=(--pdf main.pdf --review-choice "$REVIEW_CHOICE")
+          if [ -n "$WORK_ID" ]; then
+            extra_args+=(--work "$WORK_ID")
+          fi
+          if [ -n "$VERSION_NOTE" ]; then
+            extra_args+=(--version-note "$VERSION_NOTE")
+          fi
+          valency submit --dry-run --json "${extra_args[@]}"
+          for attempt in 1 2 3; do
+            status=0
+            sub_out="$(mktemp)"
+            valency submit --yes --json --wait 10m "${extra_args[@]}" > "$sub_out" || status=$?
+            if [ "$status" -eq 0 ]; then
+              cat "$sub_out"
+              rm -f "$sub_out"
+              exit 0
+            fi
+            retry_flag="$(jq -r '.error.retry // false' "$sub_out" 2>/dev/null || echo false)"
+            who_flag="$(jq -r '.error.who // ""' "$sub_out" 2>/dev/null || echo "")"
+            cat "$sub_out" >&2
+            rm -f "$sub_out"
+            if [ "$status" -ne 75 ] || [ "$retry_flag" != "true" ] || [ "$who_flag" = "researcher" ]; then
+              exit "$status"
+            fi
+            sleep 120
+          done
+          exit 75

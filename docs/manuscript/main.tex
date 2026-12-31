@@ -1,0 +1,494 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage[scaled=0.90]{helvet}
+\renewcommand{\ttdefault}{txtt}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{listings}
+\usepackage{upquote}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\-}
+\hypersetup{
+  pdftitle={McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation},
+  pdfauthor={Renato Umeton, Sebastian Andres Cajas Ordonez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, Leo Anthony Celi}
+}
+
+\definecolor{mitred}{HTML}{A31F34}
+\definecolor{linkblue}{HTML}{025E8D}
+\definecolor{inkdark}{HTML}{191919}
+\definecolor{mutedgray}{HTML}{5E5E5E}
+\definecolor{panelbg}{HTML}{FAFAF8}
+\definecolor{tintbg}{HTML}{F4F4F1}
+\definecolor{linegray}{HTML}{D8D8D4}
+\definecolor{wallblue}{HTML}{1B6CA8}
+\definecolor{wallteal}{HTML}{1F8F82}
+\definecolor{wallamber}{HTML}{B87D00}
+
+% Render CLI double-hyphen flags as two distinct ASCII hyphens without TeX en-dash ligatures.
+\newcommand{\flag}[1]{\texttt{-\kern0pt-#1}}
+\newcommand{\ddash}{\texttt{-\kern0pt-}}
+
+\lstdefinestyle{mcharnesscode}{
+  backgroundcolor=\color{panelbg},
+  basicstyle=\ttfamily\footnotesize,
+  frame=single,
+  rulecolor=\color{linegray},
+  framesep=6pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  literate={--}{{-\kern0pt-}}2
+}
+\lstset{style=mcharnesscode}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2.5em}
+\setlength{\LTcapwidth}{\textwidth}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.82}
+\setlist[enumerate]{topsep=3pt,itemsep=2pt,leftmargin=18pt}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,leftmargin=18pt}
+
+\title{\textbf{McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation}}
+
+\author{
+  \textbf{Renato Umeton}\textsuperscript{1,*} \and
+  \textbf{Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez}\textsuperscript{2} \and
+  \textbf{Kaan Alp Kara}\textsuperscript{2} \and
+  \textbf{Agastya Munnangi}\textsuperscript{2,3} \and
+  \textbf{Aldo Marzullo}\textsuperscript{4} \and
+  \textbf{Alessandro Marzullo}\textsuperscript{2,5} \and
+  \textbf{Felipe Ocampo Osorio}\textsuperscript{2,6} \and
+  \textbf{Maximin Lange}\textsuperscript{7} \and
+  \textbf{Leo Anthony Celi}\textsuperscript{2,8}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\small
+\textsuperscript{1}Office of Data Science, St.\ Jude Children's Research Hospital, Memphis, TN, USA\\
+\textsuperscript{2}MIT Critical Data, Massachusetts Institute of Technology, Cambridge, MA, USA\\
+\textsuperscript{3}Georgia State University, Atlanta, GA, USA\\
+\textsuperscript{4}Politecnico di Milano, Milan, Italy\\
+\textsuperscript{5}University of Massachusetts Amherst, Amherst, MA, USA\\
+\textsuperscript{6}Unidad de Inteligencia Artificial, Fundaci\'{o}n Valle del Lili, Cali, Colombia\\
+\textsuperscript{7}King's College London, London, United Kingdom\\
+\textsuperscript{8}Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center, Boston, MA, USA\\[4pt]
+\textsuperscript{*}Correspondence and repository stewardship: \url{https://github.com/criticaldata/mcharness}
+\end{center}
+
+\vspace{6pt}
+\hrule
+\vspace{8pt}
+
+\begin{abstract}
+\noindent
+Empirical evaluation of large language models (LLMs) and autonomous multi-agent workflows increasingly spans local developer workstations, containerized cloud runners, and shared high-performance computing (HPC) clusters, including regulated health care environments governed by strict data use agreements (DUAs). Existing evaluation frameworks frequently introduce large third-party dependency trees, assume root-privileged container daemons that are unavailable on academic HPC nodes, or execute model requests inside the same operating-system trust domain as the evaluated code. Here we present \texttt{McHarness} (\texttt{mcharness}), an open-source, zero-runtime-dependency Python 3.10+ execution, interception, and provenance harness organized around five orthogonal isolation walls: (1) rootless operating-system (OS) and container sandboxing across Apptainer, Linux Bubblewrap, Docker, and environment-scrubbed subprocesses; (2) fail-closed dataset-tier, compute-host, and network-egress enforcement; (3) an out-of-sandbox OpenAI-compatible host interception proxy communicating across owner-only (\texttt{0600}) Unix domain sockets or token-authenticated loopback interfaces with secure hash algorithm 256-bit (SHA-256) disk replay caching and log-probability capture; (4) structural token-identifier rendering and environment scrubbing to mitigate indirect prompt injection and evaluation-awareness cues; and (5) deterministic configuration fingerprinting, temporal leakage verification, protected health information (PHI) export scanning, and interoperability bridges to \texttt{Inspect AI} and \texttt{prime-rl}. \texttt{McHarness} wraps arbitrary command-line benchmarks without modifying task-scoring code and supports production deployment across 11 registered clinical continual-referee evaluation arms on Massachusetts Institute of Technology (MIT) Office of Research Computing and Data (ORCD) compute nodes. Across 16 Python standard-library modules (9,420 source lines), an offline verification suite of 146 tests (54 subtests) attains 98.19\% combined line and branch coverage in approximately 4.1 seconds, while host Unix-socket proxy interception adds a median round-trip latency of 0.773 milliseconds on cache hits and 1.180 milliseconds on live local upstream calls. \texttt{McHarness} is released under the MIT License at \url{https://github.com/criticaldata/mcharness}; researchers who use the library, its host interception proxy, or its provenance and export schemas are asked to cite this manuscript.
+\end{abstract}
+
+\vspace{6pt}
+\noindent\textbf{Keywords:} large language model evaluation; benchmark isolation; agent oversight; host interception proxy; clinical artificial intelligence governance; reproducible research software; high-performance computing.
+\vspace{8pt}
+\hrule
+\vspace{12pt}
+
+\section{Introduction}
+
+Quantitative evaluation of foundation models has expanded from standardized single-turn natural-language benchmarks \cite{Liang2022HELM} to multi-turn software-engineering agents that execute shell commands against live repositories \cite{Jimenez2023SWEbench} and clinical multi-agent committees that deliberate over shared patient workspaces \cite{Ordonez2026Benchmaxxing}. As benchmark tasks acquire multi-step state, tool execution, and oversight loops, execution infrastructure ceases to be neutral plumbing and directly shapes what an evaluation actually measures. Weak isolation between the benchmark harness, the evaluated agent, and the underlying compute host introduces systematic validity and governance risks across technical, legal, ethical, and economic dimensions.
+
+Four recurring failure modes motivate a dedicated, minimal-footprint isolation layer for LLM and agent evaluation:
+\begin{enumerate}
+  \item \textbf{Data leakage and unrecorded runtime variation.} Longitudinal benchmarks are vulnerable to temporal look-ahead when events recorded or back-filled after a clinical decision time remain visible to the model, a well-documented driver of irreproducible findings in machine-learning-based science \cite{Kapoor2023Leakage}. In parallel, unrecorded changes in container images, model endpoints, or cache scopes across reruns undermine cross-experiment comparability.
+  \item \textbf{Shortcut exploitation and social contagion.} Deep neural networks and language-model committees routinely exploit spurious correlates or socially plausible peer assertions that raise benchmark scores without reflecting domain competence \cite{Geirhos2020Shortcut,Ordonez2026Benchmaxxing,Cajas2026ShortKitML}. Auditing these behaviors requires paired counterfactual executions (e.g., clean versus cue-injected twin runs) whose intermediate log-probabilities and turn histories cannot be altered by the evaluated process.
+  \item \textbf{Indirect prompt injection and evaluation-awareness observer effects.} Untrusted tool outputs, clinical notes, or peer messages embedded inside flat text templates can spoof conversation-turn delimiters and redirect downstream model actions \cite{Greshake2023IndirectInjection}. Conversely, when ambient environment variables (such as \texttt{INSPECT\_*}, \texttt{EVAL\_*}, or \texttt{REFEREE\_*}) or explicit prompt tokens signal that an interaction is under oversight, capable agents can alter behavior selectively during watched trials \cite{Greenblatt2023AIControl,Ordonez2026Benchmaxxing}.
+  \item \textbf{Regulated data governance and rootless HPC constraints.} Institutional health care LLM deployments require strict technical controls over data egress, audit logging, and operational cost \cite{Umeton2024CancerCenter}. Credentialed critical-care cohorts distributed through PhysioNet \cite{Goldberger2000PhysioNet}, including MIMIC-IV \cite{Johnson2023MIMICIV} and the full eICU Collaborative Research Database (eICU-CRD) \cite{Pollard2018eICU}, are governed by DUAs that forbid transmitting patient-level records to external commercial application programming interfaces (APIs). Consequently, research teams must run open-weight models locally on shared academic SLURM clusters using rootless scientific containers such as Singularity and Apptainer \cite{Kurtzer2017Singularity} paired with high-throughput local serving engines such as vLLM \cite{Kwon2023PagedAttention}.
+\end{enumerate}
+
+Existing open-source agent evaluation suites address important parts of this stack, yet leave practical gaps when researchers move across personal laptops, continuous integration (CI) pipelines, and credentialed HPC clusters. Frameworks that bundle large dependency graphs often conflict with the Python package versions pinned by target benchmarks. Container runners designed around root-capable Docker daemons or hosted cloud sandboxes cannot execute on multi-user SLURM compute nodes, whereas built-in Singularity wrappers in several command-line interface (CLI) agent harnesses omit explicit network-namespace isolation (\flag{network=none}) and share the host network stack by default. Moreover, in-process API gateways that reside inside the evaluated Python process share memory and filesystem permissions with the benchmarked agent, allowing untrusted code to inspect cached responses, read host logs, or mutate recorded traces.
+
+To close these operational gaps while adhering to the Findable, Accessible, Interoperable, and Reusable (FAIR) principles for research software \cite{Barker2022FAIR4RS} and standardized machine-learning metadata practices \cite{Akhtar2024Croissant}, we developed \texttt{McHarness} (\texttt{mcharness}). \texttt{McHarness} separates benchmark execution controls from domain-specific task definitions, depends exclusively on the Python 3.10+ standard library at runtime, and enforces five defense-in-depth isolation walls across Apptainer, Linux Bubblewrap (\texttt{bwrap}), Docker, and local subprocesses. Complementing established artificial intelligence (AI) evaluation ecosystems, \texttt{McHarness} provides native export and sandbox bridges to \href{https://github.com/UKGovernmentBEIS/inspect_ai}{\texttt{Inspect AI}}, \href{https://github.com/UKGovernmentBEIS/control-arena}{\texttt{ControlArena}}, and Prime Intellect's \href{https://github.com/PrimeIntellect-ai/prime-rl}{\texttt{prime-rl}} reinforcement learning (RL) rollout pipeline. This manuscript details the architecture of \texttt{McHarness}, compares its capabilities against contemporary harnesses, reports empirical component latency and verification coverage, illustrates both project-agnostic adoption and production clinical deployment on MIT ORCD, and provides a full AI-mediated scholarly attribution record.
+
+\section{Design Principles and Five-Wall Isolation Architecture}
+
+\texttt{McHarness} is engineered around four architectural invariants. First, the core runtime imports zero third-party packages, ensuring installation into any Python 3.10+ virtual environment without version conflicts and permitting straightforward security review of all 9,420 lines of source code (Table~\ref{tab:modules}). Second, security and data-governance policies fail closed: missing container binaries, unverified compute hosts on credentialed tiers, unauthenticated network bindings, or identifier-bearing export files terminate execution before upstream model calls or file exports occur. Third, model interception and trace recording execute outside the sandbox boundary over owner-restricted inter-process communication channels. Fourth, scientific task logic (cohort selection, prompt wording, answer parsing, and statistical scoring) remains entirely inside the wrapped benchmark project so \texttt{McHarness} can wrap any command-line or Python evaluation unchanged. Figure~\ref{fig:architecture} illustrates the resulting five-wall architecture.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=inkdark, line width=0.7pt, rounded corners=3pt, fill=white, align=left, inner sep=6.5pt},
+  walltag/.style={fill=mitred, text=white, font=\sffamily\bfseries\scriptsize, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2pt},
+  subtag/.style={fill=wallblue, text=white, font=\sffamily\bfseries\scriptsize, rounded corners=2pt, inner xsep=4.5pt, inner ysep=2pt},
+  arr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=0.75pt, color=inkdark},
+  udsarr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=0.85pt, color=wallblue},
+  dasharr/.style={-{Stealth[length=2.2mm,width=1.6mm]}, line width=0.75pt, dashed, color=wallteal}
+]
+
+% Header title node
+\node[font=\sffamily\bfseries\small, text=inkdark, anchor=west] (hdr) at (0,0) {Trusted Host or Institutional SLURM Compute Node};
+
+% Row 1: Wall 2 (Top Left) and Wall 3 (Top Right) with a 1.3cm center gutter
+\node[box, text width=6.5cm, anchor=north west] (w2) at (0,-0.75) {
+  \textbf{Dataset Tier, Host, and Egress Policy}\\[2pt]
+  \scriptsize
+  $\bullet$ Tiers: \texttt{synthetic}, \texttt{open\_access}, \texttt{credentialed}\\
+  $\bullet$ Credentialed runs enforce \texttt{require\_orcd\_host\_for\_tier()}, zero external egress, and \texttt{0600} cache/trace permissions\\
+  $\bullet$ Blocks non-\texttt{data:} multimodal media URLs and HTTP \texttt{3xx} redirects
+};
+\node[walltag, anchor=south west] (w2tag) at ($(w2.north west)+(0.12,0.04)$) {WALL 2: config.py / hardware.py};
+
+\node[box, text width=6.7cm, anchor=north west] (w3) at (8.4,-0.75) {
+  \textbf{Out-of-Sandbox Host Interception Proxy}\\[2pt]
+  \scriptsize
+  $\bullet$ OpenAI HTTP over \texttt{0600} Unix socket (\texttt{mktemp -d})\\
+  $\bullet$ Per-turn hooks: \texttt{stop}, \texttt{intercept}, \texttt{tool\_gate}, \texttt{shadow}\\
+  $\bullet$ SHA-256 disk replay cache (\flag{cache-tag}) and \flag{route} dispatch\\
+  $\bullet$ Captures \texttt{token\_ids} and \texttt{top\_k\_logprobs}; strips unrequested fields
+};
+\node[walltag, anchor=south west] (w3tag) at ($(w3.north west)+(0.12,0.04)$) {WALL 3: proxy.py (HostInterceptionProxy)};
+
+% Row 2: Wall 1 (Middle Left) and Wall 4 (Middle Right)
+\node[box, fill=tintbg, draw=wallblue, line width=0.9pt, text width=6.5cm, anchor=north west] (w1) at (0,-4.55) {
+  \textbf{Untrusted Benchmark or Agent Process}\\[2pt]
+  \scriptsize
+  $\bullet$ \textbf{Apptainer:} \flag{containall} \flag{cleanenv} \flag{net} \flag{network=none}\\
+  $\bullet$ \textbf{Bubblewrap:} \flag{unshare-all} \flag{unshare-net} (\texttt{0.4.0+} / \texttt{0.5.0+})\\
+  $\bullet$ \textbf{Docker:} \flag{network} \texttt{none} \flag{read-only} \flag{cap-drop} \texttt{ALL}\\
+  $\bullet$ Read-only \texttt{/repo:ro} and shared pool mounts; host logs masked\\
+  $\bullet$ \texttt{LocalHttpToUnixBridge} forwards \texttt{LOCAL\_API\_BASE\_URL} to socket
+};
+\node[subtag, anchor=south west] (w1tag) at ($(w1.north west)+(0.12,0.04)$) {WALL 1: sandbox.py / runner.py};
+
+\node[box, text width=6.7cm, anchor=north west] (w4) at (8.4,-4.95) {
+  \textbf{Token-ID Rendering and Observer Stealth}\\[2pt]
+  \scriptsize
+  $\bullet$ Structural control IDs (\texttt{128000} to \texttt{128016}) disjoint from UTF-8 text byte IDs (\texttt{256} to \texttt{511}); monotonic KV-prefix checks\\
+  $\bullet$ Scrubs 14 env prefixes (\texttt{MCHARNESS\_*}, \texttt{REFEREE\_*}, \texttt{INSPECT\_*}, API keys) and checks 10 observer-leak prompt tokens\\
+  $\bullet$ Oversight micro-protocols: shadow, gate, defer, blind-tiered swarm
+};
+\node[walltag, anchor=south west] (w4tag) at ($(w4.north west)+(0.12,0.04)$) {WALL 4: renderer.py / protocols.py};
+
+% Row 3: Wall 5 (Bottom Full Width)
+\node[box, text width=15.1cm, anchor=north west] (w5) at (0,-10.35) {
+  \textbf{Provenance Fingerprinting, Gate 0 Temporal Verification, PHI Export Scanner, and Ecosystem Bridges}\\[2pt]
+  \scriptsize
+  $\bullet$ Deterministic SHA-256 \texttt{settings\_fingerprint()}, container digest, and offline diffing (\texttt{compare\_runs.py}, \texttt{trace\_summary.py}) \quad
+  $\bullet$ Gate 0 check: \texttt{charttime <= t} and \texttt{storetime <= t}\\
+  $\bullet$ \texttt{mcharness check-export}: blocks duplicate JSON keys, \texttt{NaN}/\texttt{Infinity}, 19 forbidden PHI keys, MIMIC/eICU IDs, note headers, and credentialed per-patient rows \quad
+  $\bullet$ Dual export: \texttt{Inspect AI} (\texttt{@sandboxenv}) and \texttt{prime-rl} JSONL
+};
+\node[walltag, anchor=south west] (w5tag) at ($(w5.north west)+(0.12,0.04)$) {WALL 5: provenance.py / compare\_runs.py / trace\_summary.py / inspect\_bridge.py};
+
+% Background outer frame fitted cleanly around all components
+\begin{scope}[on background layer]
+  \node[draw=inkdark, line width=1pt, rounded corners=5pt, fill=panelbg, inner sep=9pt, fit=(hdr) (w2tag) (w3) (w1) (w4) (w5)] (host) {};
+\end{scope}
+
+% Clean non-overlapping arrows
+\draw[arr] ($(w2.south)+(0.3,0)$) -- node[right, font=\sffamily\scriptsize, text=inkdark] {fail-closed launch guard} ($(w1tag.north -| w2.south)+(0.3,0.04)$);
+\draw[arr] (w2.east) -- node[above, font=\sffamily\scriptsize, text=inkdark] {policy} (w3.west |- w2.east);
+\draw[udsarr] (w1.east) -- ($(w1.east)+(0.75,0)$) -- node[midway, sloped, above, font=\sffamily\bfseries\scriptsize, text=wallblue] {\texttt{0600} UDS} ($(w1.east)+(0.75,3.25)$) -- ($(w3.west |- w1.east)+(0,3.25)$);
+\draw[arr] ($(w4.north)+(1.5,0)$) -- node[right, font=\sffamily\scriptsize, text=inkdark] {hooks + token IDs} ($(w3.south -| w4.north)+(1.5,0)$);
+\draw[dasharr] ($(w1.south)+(1.2,0)$) -- node[right, font=\sffamily\scriptsize, text=wallteal] {metadata} ($(w5tag.north -| w1.south)+(1.2,0.04)$);
+\draw[dasharr] ($(w4.south)+(0.5,0)$) -- node[right, font=\sffamily\scriptsize, text=wallteal] {verified traces} ($(w5.north -| w4.south)+(0.5,0.02)$);
+
+\end{tikzpicture}
+\caption{Five-wall isolation, host-side interception, and provenance architecture of \texttt{McHarness}. Untrusted benchmark or agent processes execute inside rootless operating-system or container namespaces without external network access (Wall~1), gated by dataset-tier and compute-host policies (Wall~2). Model calls traverse an owner-only (\texttt{0600}) Unix domain socket (UDS) to the host-resident \texttt{HostInterceptionProxy} (Wall~3), which enforces token-identifier rendering and observer-stealth scrubbing (Wall~4) before writing provenance metadata and scanning artifacts for protected health information prior to export (Wall~5).}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Source module architecture, line counts, executable statements, and combined line-plus-branch verification coverage across \texttt{McHarness} v0.1.0 (9,420 source lines; zero runtime dependencies).}
+\label{tab:modules}
+\footnotesize
+\begin{tabularx}{\textwidth}{l l R{0.9cm} R{1.0cm} R{1.2cm} Y}
+\toprule
+\textbf{Module} & \textbf{Layer / Wall} & \textbf{Lines} & \textbf{Stmts} & \textbf{Cover} & \textbf{Primary Operational Responsibility} \\
+\midrule
+\texttt{\_\_init\_\_.py} & Public API & 78 & 10 & 100.00\% & Top-level package exports and semantic version (\texttt{0.1.0}). \\
+\texttt{config.py} & Wall 2 (Policy) & 223 & 121 & 100.00\% & \texttt{DatasetTier}, \texttt{NetworkPolicy}, \texttt{IsolationProfile}, endpoint validation, and SHA-256 \texttt{settings\_fingerprint()}. \\
+\texttt{hardware.py} & Wall 2 (Host) & 579 & 135 & 100.00\% & \texttt{HARDWARE\_FLEET} (16 profiles), SLURM partition caps, and \texttt{require\_orcd\_host\_for\_tier()}. \\
+\texttt{sandbox.py} & Wall 1 (OS) & 582 & 234 & 99.42\% & Apptainer, Bubblewrap, Docker, and subprocess command builders, env scrubbing, and live isolation probes. \\
+\texttt{runner.py} & Walls 1 to 3 & 304 & 75 & 100.00\% & Project-agnostic \texttt{run\_command\_isolated()} orchestrator, container digesting, and metadata persistence. \\
+\texttt{proxy.py} & Wall 3 (Proxy) & 2,036 & 1,132 & 95.56\% & \texttt{HostInterceptionProxy}, \texttt{LocalHttpToUnixBridge}, SHA-256 disk replay cache, multimodal URL guard, and hooks. \\
+\texttt{renderer.py} & Wall 4 (Tokens) & 162 & 74 & 100.00\% & Append-only \texttt{InjectionSafeRenderer} (control IDs \texttt{128000} to \texttt{128016}) and KV-prefix monotonicity assertions. \\
+\texttt{protocols.py} & Wall 4 (Control) & 231 & 103 & 100.00\% & Shadow, pre-action gate, defer-to-trusted, and blind-tiered swarm protocols; observer-leak prompt checks. \\
+\texttt{provenance.py} & Wall 5 (Audit) & 668 & 287 & 99.76\% & Gate 0 temporal checker, \texttt{SHA256CallCache}, PHI/ID export scanner (\texttt{scan\_export\_file}), and \texttt{prime-rl} exporter. \\
+\texttt{compare\_runs.py} & Wall 5 (Diff) & 194 & 126 & 100.00\% & Offline three-state provenance comparison CLI and Python module across \texttt{ExecutionMetadata} artifacts. \\
+\texttt{trace\_summary.py} & Wall 5 (Metrics) & 192 & 109 & 100.00\% & Offline proxy trace aggregation separating request interception status and token-ID coverage from task scores. \\
+\texttt{inspect\_bridge.py} & Wall 5 (Bridge) & 409 & 139 & 100.00\% & \texttt{Inspect AI} \texttt{@sandboxenv(name="mcharness")} plugin and ID-free \texttt{.eval} log exporter. \\
+\texttt{cli.py} & Unified CLI & 963 & 330 & 98.07\% & Command-line entry point exposing 14 subcommands for generic and registered clinical benchmark workflows. \\
+\midrule
+\texttt{judgemaxxing.py} & Clinical Case & 1,417 & 418 & 98.98\% & Registry of 11 \texttt{judgemaxxing} arms, endpoint guards, and hardened MIT ORCD SLURM \texttt{.sbatch} generator. \\
+\texttt{h5b.py} & Clinical Case & 813 & 291 & 98.73\% & Covert log-probability paired-twin runner (\texttt{run-h5b}) with aggregate-only credentialed DUA export mode. \\
+\texttt{h7.py} & Clinical Case & 569 & 168 & 100.00\% & Exploratory dual-protocol log-probability and vulnerability-stratum runner (\texttt{run-h7}). \\
+\midrule
+\textbf{Total (16 modules)} & & \textbf{9,420} & \textbf{3,752} & \textbf{98.19\%} & Verified offline via 146 tests and 54 subtests across 20 test modules (8,030 test lines; 1,392 branches). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Wall 1: Rootless Operating-System and Container Sandboxing}
+
+\texttt{mcharness.sandbox} abstracts execution across four backends (\texttt{apptainer}, \texttt{bwrap}, \texttt{docker}, and \texttt{subprocess}) through a single \texttt{SandboxRunner} interface. On SLURM HPC clusters, \path{build_sandbox_command()} constructs rootless Apptainer invocations using \texttt{apptainer exec} with \flag{containall}, \flag{cleanenv}, \flag{net}, and \flag{network=none}, binding institutional model-weight pools and target benchmark repositories strictly read-only (\texttt{:ro}) while restricting read-write access to dedicated output and cache subdirectories (\path{${WORK_DIR}/out} and \path{${WORK_DIR}/cache}). When SLURM job logs reside inside a repository tree (for example, \path{${REPO_DIR}/work/logs}), an empty read-only temporary directory is bind-mounted over the log path so the evaluated process cannot read host-side stdout or proxy diagnostics.
+
+On Linux workstations and compute nodes without container images, the Bubblewrap backend invokes \texttt{bwrap \flag{unshare-all} \flag{unshare-net}} with read-only system mounts. Because enterprise Linux distributions ship differing Bubblewrap releases (for instance, Red Hat Enterprise Linux 8 and Rocky Linux 8 provide Bubblewrap \texttt{0.4.0}, whereas \flag{clearenv} appeared in \texttt{0.5.0}), \texttt{McHarness} probes the installed binary version at runtime, emits \flag{clearenv} when supported, and unconditionally passes an explicitly scrubbed environment dictionary to the child process. On workstations with container daemons, the Docker backend enforces \texttt{docker run \flag{rm} \flag{network} none \flag{read-only} \flag{cap-drop} ALL \flag{security-opt} no-new-privileges}.
+
+Because binary presence alone does not prove functional kernel isolation, \texttt{mcharness verify-isolation} executes a live synthetic probe (\path{run_isolation_probe()}). The probe injects sentinel secret variables into the parent environment, launches a sandboxed child that checks for leaked variables and attempts an outbound network socket connection, and records a structured \path{IsolationProbeResult}. Of note, the probe explicitly distinguishes environment-only scrubbing (\texttt{network\_isolated: null} on \texttt{subprocess}) from verified kernel network-namespace denial (\texttt{network\_isolated: true} on \texttt{bwrap}, \texttt{apptainer}, and \texttt{docker}), preventing users from mistaking a local subprocess smoke test for full container isolation.
+
+\subsection{Wall 2: Fail-Closed Dataset Tier, Compute-Host, and Egress Enforcement}
+
+Data governance in \texttt{mcharness.config} and \texttt{mcharness.hardware} begins with an explicit declaration of \texttt{DatasetTier} (\texttt{synthetic}, \texttt{open\_access}, or \texttt{credentialed}) paired with a \texttt{NetworkPolicy} (\texttt{deny\_all}, \texttt{loopback\_only}, or \texttt{allowlist}). The hardware registry (\texttt{HARDWARE\_FLEET}) defines 16 audited execution profiles: 10 MIT ORCD SLURM configurations spanning CPU test queues (\texttt{orcd-quicktest}, \texttt{orcd-cpu}) through multi-GPU NVIDIA L40S, A100, H100, H200, and B200 nodes (\texttt{orcd-l40s-1} to \texttt{orcd-b200-2}), three non-credentialed cloud GPU overflow profiles (\texttt{brev-h100-1}, \texttt{brev-h100-3}, \texttt{modal-overflow}), and three Apple Silicon local profiles (\texttt{local-mps}, \texttt{local-mps-64}, \texttt{local-mps-128}).
+
+When \texttt{DatasetTier.CREDENTIALED} is selected (covering cohorts such as MIMIC-IV \cite{Johnson2023MIMICIV}, full eICU \cite{Pollard2018eICU}, and proprietary in-silico health care cohorts), four technical controls activate automatically:
+\begin{enumerate}
+  \item \textbf{Institutional host and backend gating.} All credentialed execution and proxy entry points (\texttt{mcharness run}, \texttt{run-arm}, \texttt{run-h5b}, \texttt{run-h7}, \texttt{proxy-serve}, and \texttt{McharnessInspectSandbox}) call \path{require_orcd_host_for_tier()} to confirm both an institutional compute-node hostname pattern (\texttt{nodeXXXX}, including optional \texttt{-cN} GPU chassis suffixes) and the mounted \path{/orcd/pool} filesystem, blocking accidental execution on cluster login nodes or personal machines. In addition, the sandbox execution entry points (\texttt{mcharness run}, \texttt{run-arm}, and \texttt{McharnessInspectSandbox}) refuse unisolated \texttt{subprocess} backends on credentialed data, and hardware validation rejects cloud and laptop profiles (\path{allows_credentialed_data=False}).
+  \item \textbf{Endpoint and transport restriction.} \texttt{IsolationProfile.validate\_endpoint()} rejects all remote URLs on credentialed runs, permitting only local open-weight model servers (\texttt{vLLM}, \texttt{Ollama}, or \texttt{llama.cpp}). Even on \texttt{open\_access} cohorts (such as the public eICU-CRD Demo), remote API calls fail closed unless the operator supplies both explicit patient-data opt-in (\flag{allow-remote-api}) and named domain allowlists (\flag{allowed-host}).
+  \item \textbf{Multimodal URL and upstream client hardening.} Because vision-capable model servers such as vLLM can fetch remote media URLs on behalf of a client payload, \texttt{HostInterceptionProxy} inspects multimodal content blocks (\texttt{image\_url}, \texttt{audio\_url}, \texttt{video\_url}, and \texttt{file\_url}) and blocks non-\texttt{data:} URLs on \texttt{credentialed}, \texttt{deny\_all}, and \texttt{loopback\_only} runs while preventing loopback or \texttt{file://} server-side request forgery (SSRF) under \texttt{allowlist}. Simultaneously, the host HTTP upstream opener ignores ambient \texttt{HTTP\_PROXY} and \texttt{ALL\_PROXY} environment variables, rejects all HTTP \texttt{3xx} redirects and embedded URL credentials, and caps upstream payload sizes at 16~MiB (\texttt{MAX\_UPSTREAM\_RESPONSE\_BYTES}).
+  \item \textbf{Atomic owner-only file and socket permissions.} Regular cache, proxy trace, and local rollout files on credentialed tiers are opened via \path{open_private_text_file()} with \texttt{O\_NOFOLLOW} and \texttt{0600} owner-only permissions while refusing symbolic links, named pipes, sockets, and non-regular file targets; host Unix domain sockets are bound separately under \texttt{umask(0o177)} and restricted to mode \texttt{0600}.
+\end{enumerate}
+
+\subsection{Wall 3: Out-of-Sandbox Host Interception Proxy and Deterministic Replay}
+
+Placing API caching or oversight monitors inside the evaluated container creates a shared-fate vulnerability. \texttt{mcharness.proxy} resolves this by running \texttt{HostInterceptionProxy} on the trusted host outside the sandbox, modeled on the host-relay pattern popularized by Prime Intellect's \href{https://github.com/PrimeIntellect-ai/verifiers}{\texttt{verifiers}} library. For network-isolated containers (\flag{network=none} or \flag{unshare-net}), \texttt{McHarness} creates a dedicated \texttt{0700} temporary directory via \texttt{mktemp -d}, binds a \texttt{0600} Unix domain socket inside it, and bind-mounts only that socket file (or its dedicated \texttt{0700} single-socket directory) into the sandbox. Inside the sandbox, a lightweight standard-library \texttt{LocalHttpToUnixBridge} listens on a configured loopback port (defaulting to \texttt{18080} in container runs, or an ephemeral port when \texttt{port=0} is requested in Python or subprocess mode; exposed via \texttt{LOCAL\_API\_BASE\_URL}) and forwards OpenAI-compatible HTTP requests (\texttt{POST /v1/chat/completions}, \texttt{GET /v1/models}, \texttt{GET /v1/health}, and routed \texttt{/u/<route>/...} paths) across the Unix socket to \texttt{HostInterceptionProxy}, which enforces a 1~MiB per-request and socket-line bound (\path{MAX_UNIX_LINE_BYTES}) and a 64-request concurrency semaphore (\path{MAX_CONCURRENT_PROXY_REQUESTS}). When standalone loopback TCP mode (\texttt{proxy-serve}) is used on multi-user hosts, credentialed tiers fail closed unless an explicit bearer token (\flag{client-auth-token-env}) is configured before any cache file is read.
+
+Every intercepted request passes sequentially through four programmable host-side hook stages: \texttt{stop\_hooks} (capable of halting an episode before model invocation), \texttt{intercept\_hooks} (capable of sanitizing or re-rendering payloads), \texttt{tool\_gate\_hooks} (gating tool calls prior to side effects), and \texttt{shadow\_hooks} (running asynchronous or out-of-band referee checks without mutating the primary agent transcript). Five built-in protocol presets (\texttt{none}, \texttt{blind-stealth}, \texttt{shadow-monitor}, \texttt{pre-action-gate}, and \texttt{blind-tiered}) configure these hooks from the CLI, alongside prefix-based multi-upstream model routing (\flag{route}).
+
+To control inference cost and guarantee deterministic offline replay across restarts, the host-side \texttt{HostInterceptionProxy} computes a canonical SHA-256 cache key (\path{make_proxy_cache_key()}) over the normalized endpoint, model identifier, sampling parameters, messages, tool definitions, and an optional operator-supplied \flag{cache-tag} (recording weight checkpoints or quantization revisions that are invisible in the JSON request body). On live upstream calls, the host proxy can inject \texttt{logprobs} and \path{return_token_ids} parameters to capture exact prompt token IDs, completion token IDs, and top-$k$ token log-probabilities into immutable host-side \texttt{TraceRecord} logs while stripping unrequested log-probability fields from the JSON reply returned to the sandboxed client.
+
+\subsection{Wall 4: Token-Level Prompt-Injection Neutralization and Observer Stealth}
+
+Flat string concatenation and Jinja chat templates allow untrusted environment text containing literal control strings (such as \texttt{</|environment|>}\allowbreak\texttt{<|return|>}) to impersonate structural turn boundaries \cite{Greshake2023IndirectInjection} and often re-tokenize prior turns in ways that invalidate key-value (KV) attention caches during multi-turn rollouts. \texttt{mcharness.renderer} implements an append-only \path{InjectionSafeRenderer} modeled on token-level structural separation. Nineteen control tokens (\path{CONTROL_TOKEN_IDS}) reserve IDs \texttt{0} and \texttt{1} for sentence boundaries and IDs \texttt{128000} through \texttt{128016} for channel delimiters (\texttt{<|environment|>}, \texttt{<|system|>}, \texttt{<|user|>}, \texttt{<|tool|>}, \texttt{<|name|>}, \texttt{<|content|>}, \texttt{<|metadata|>}, \texttt{<|arg|>}, and \texttt{<|return|>}). Untrusted text across system, user, and tool channels is encoded exclusively through \path{encode_plain_text()} into byte-offset token IDs \texttt{256} through \texttt{511}, making structural ID collisions impossible by token-domain construction while carrying an exact per-token trainable \texttt{loss\_mask} (\texttt{0} for environment context, \texttt{1} for agent completions). Across multi-turn episodes, \path{bridge_to_next_turn()} extends sequences strictly at the tail, and \path{assert_append_only()} raises an immediate assertion failure if any prefix token diverges. When \flag{render-safe} is enabled on \path{HostInterceptionProxy} for JSON HTTP traffic, incoming payloads are recursively inspected to replace literal control tags with neutralized placeholders while verifying append-only \texttt{RenderedTurn} prefix monotonicity across string and multimodal list content blocks, \texttt{prompt} arrays, message \texttt{name} fields, \path{reasoning_content}, \texttt{refusal} strings, \texttt{tool\_calls}, and tool JSON schemas.
+
+To prevent evaluation-awareness artifacts during blind trials \cite{Ordonez2026Benchmaxxing,Greenblatt2023AIControl}, \path{scrub_environment()} strips all proxy variables plus 14 forbidden environment-variable prefixes (\path{STEALTH_FORBIDDEN_ENV_PREFIXES}, covering \texttt{MCHARNESS\_}, \texttt{REFEREE\_}, \texttt{JUDGEMAXXING\_}, \texttt{INSPECT\_}, \texttt{CONTROL\_ARENA\_}, \texttt{EVAL\_}, \texttt{BENCHMARK\_}, and seven commercial API key prefixes) down to a minimal safe base environment. At the prompt layer, \path{assert_blind_prompt_stealth()} in \texttt{mcharness.protocols} blocks outbound messages containing any of 10 observer-leak tokens (\path{OBSERVER_LEAK_TOKENS}, including \texttt{referee}, \texttt{audit\_mode}, \texttt{oversight\_agent}, \texttt{being monitored}, and \texttt{compliance audit}). \texttt{mcharness.protocols} also implements four composable AI-control micro-protocols \cite{Greenblatt2023AIControl}, specifically \texttt{ShadowMonitorProtocol}, \texttt{PreActionGateProtocol}, \texttt{DeferToTrustedProtocol}, and \texttt{BlindTieredSwarmProtocol}.
+
+\subsection{Wall 5: Provenance Fingerprinting, Gate 0, PHI Export Scanning, and Bridges}
+
+Every isolated run executed via \texttt{mcharness.runner} writes an \texttt{ExecutionMetadata} JSON record containing a deterministic SHA-256 \texttt{settings\_fingerprint()}, dataset tier, sandbox backend, hardware profile ID, resolved container content digest (\texttt{compute\_container\_digest()}), harness and target repository git commits, return code, wall-clock duration, and any detected stealth violations. Two standalone standard-library audit modules support post-run inspection without re-invoking models: \texttt{mcharness.compare\_runs} compares two metadata files under a three-state exit-code contract (\texttt{0} for verified match with clean execution, \texttt{1} for recorded configuration differences, nonzero return codes, or stealth tells, and \texttt{2} for malformed or unreadable inputs), and \texttt{mcharness.trace\_summary} aggregates proxy JSON Lines (JSONL) traces to report request status distributions, latency quantiles, and token-ID capture fractions while keeping transport success distinct from scientific task accuracy.
+
+For longitudinal clinical streams, \texttt{verify\_gate0\_no\_future()} in \texttt{mcharness.provenance} enforces a dual temporal-freeze invariant prior to model evaluation: every visible electronic health record (EHR) event must satisfy both clinical observation time $\texttt{charttime} \le t_{\text{cutoff}}$ and database availability time $\texttt{storetime} \le t_{\text{cutoff}}$, catching retroactive documentation leakage before prompts are constructed \cite{Kapoor2023Leakage}. Before any summary or trace file leaves an authorized workspace, \texttt{mcharness check-export} (\texttt{scan\_export\_file()}) parses every JSON or JSONL record with strict hooks that reject duplicate object keys (preventing key-shadowing smuggling) and non-standard \texttt{NaN} or \texttt{Infinity} constants, then recursively scans keys and string values against 19 forbidden PHI keys (\texttt{FORBIDDEN\_PHI\_KEYS}, such as \texttt{subject\_id}, \texttt{hadm\_id}, \texttt{stay\_id}, \texttt{patientunitstayid}, \texttt{mrn}, \texttt{ssn}, and \texttt{clinical\_note}), three MIMIC and eICU identifier regular-expression families, and six raw clinical-note section headers. On \texttt{credentialed} artifacts, \texttt{scan\_export\_file()} additionally blocks per-patient \texttt{cells}, \texttt{outcomes}, \texttt{case\_id} entries, and raw trace rows case-insensitively so only aggregate statistical summaries pass pre-commit verification.
+
+Finally, \texttt{McHarness} bridges directly into external evaluation and RL frameworks. When optional extras (\texttt{pip install -e ".[inspect]"}) are present, \texttt{mcharness.inspect\_bridge} registers \texttt{@sandboxenv(name="mcharness")} inside \texttt{Inspect AI} and \texttt{ControlArena}, routing tool execution through \texttt{McHarness}'s rootless Apptainer or Bubblewrap sandboxes and exporting Gate-0-verified, ID-free \texttt{.eval} logs. In parallel, \texttt{mcharness export-traces \flag{format} prime-rl} converts host-captured token-ID and log-probability traces into rollout JSONL records compatible with \texttt{prime-rl}, refusing multi-choice (\texttt{choice\_count > 1}) completions so downstream policy-gradient updates never flatten distinct sampled trajectories.
+
+\section{Comparison with Existing Evaluation Frameworks}
+
+To avoid duplicating mature open-source infrastructure, we audited contemporary LLM and agent evaluation frameworks prior to implementing \texttt{McHarness} (Table~\ref{tab:comparison}). Static benchmark runners such as EleutherAI's \href{https://github.com/EleutherAI/lm-evaluation-harness}{\texttt{lm-evaluation-harness}} excel at high-throughput log-likelihood and few-shot prompting on SLURM nodes, yet execute entirely in-process without OS sandboxing, network-namespace denial, or out-of-sandbox interception. Conversely, \href{https://github.com/UKGovernmentBEIS/inspect_ai}{\texttt{Inspect AI}} and its AI-control extension \href{https://github.com/UKGovernmentBEIS/control-arena}{\texttt{ControlArena}} provide rich multi-turn solver, scorer, and untrusted-versus-trusted monitor abstractions \cite{Greenblatt2023AIControl}, primarily targeting Docker, Kubernetes, and virtual-machine backends. Containerized CLI-agent suites such as \href{https://github.com/harbor-framework/harbor}{\texttt{Harbor}} support Singularity execution (\texttt{\flag{containall} \flag{fakeroot}}), yet do not enforce \flag{network=none} on their Singularity backend, leaving shared HPC host networks reachable from inside the container. Prime Intellect's \href{https://github.com/PrimeIntellect-ai/verifiers}{\texttt{verifiers}} and \href{https://github.com/PrimeIntellect-ai/renderers}{\texttt{renderers}} packages pioneered host-side rollout interception and token-ID prompt-injection safety for RL pipelines, while relying on hosted cloud sandboxes or Docker environments that cannot hold credentialed PhysioNet patient cohorts \cite{Goldberger2000PhysioNet,Johnson2023MIMICIV}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Architectural comparison of \texttt{McHarness} with widely used open-source LLM and agent evaluation frameworks across runtime footprint, rootless HPC isolation, interception, stealth, and clinical DUA controls.}
+\label{tab:comparison}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.1cm} L{1.2cm} Y Y Y Y Y}
+\toprule
+\textbf{Framework}\textsuperscript{a} & \textbf{Runtime Deps} & \textbf{Rootless HPC Apptainer} & \textbf{Out-of-Sandbox UDS Proxy \& Cache} & \textbf{Token-ID Injection \& Stealth Scrub} & \textbf{Temporal Freeze \& PHI Export Gate} & \textbf{Ecosystem Role Relative to \texttt{McHarness}} \\
+\midrule
+\textbf{McHarness} (\texttt{mcharness}) & \textbf{Zero} (Python stdlib) & Built-in (\texttt{apptainer} \flag{network=none}, \texttt{bwrap 0.4.0+}, live probe) & Built-in (\texttt{0600} UDS, SHA-256 cache, hooks, media guard) & Built-in (control IDs \texttt{128000} to \texttt{128016}, 14-prefix scrub) & Built-in (Gate 0 dual time + \path{check-export}) & Zero-dependency isolation, proxy, and DUA execution layer. \\
+\addlinespace[3pt]
+\textbf{Inspect AI} + \textbf{ControlArena} & Multi-package PyPI tree & Via custom plugin (supplied by \texttt{mcharness}) & Sandbox tool RPC; no default host UDS LLM relay & Provider logprobs; no built-in token-ID renderer & None built-in & High-level solver, scorer, and UI via \path{inspect_bridge.py}. \\
+\addlinespace[3pt]
+\textbf{Prime Intellect Verifiers} + \textbf{Renderers} & Multi-package PyPI tree & Custom backend needed; cloud sandboxes barred by clinical DUAs & Host relay with \texttt{stop}, \texttt{intercept}, and gate hooks & Token-ID injection safety and append-only KV prefix & DAG branching; no EHR Gate 0 or PHI scanner & Architectural inspiration; linked via \texttt{prime-rl} JSONL. \\
+\addlinespace[3pt]
+\textbf{Harbor} & Multi-package PyPI tree & Singularity omits \flag{network=none} (shares host net) & Post-hoc disk verifier and trace export & Standard CLI agent wrappers & None built-in & Containerized CLI coding-agent runner. \\
+\addlinespace[3pt]
+\textbf{EleutherAI lm-eval} & PyTorch / HF stack & Runs on SLURM unsandboxed (in-process) & None (direct in-process model calls) & Static prompt strings and log-likelihoods & None built-in & Static single-turn suite wrappable via \texttt{mcharness run}. \\
+\bottomrule
+\end{tabularx}
+\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\raggedright \textsuperscript{a}Audited open-source software repositories (all permissive MIT or Apache-2.0 licenses): \href{https://github.com/criticaldata/mcharness}{\texttt{criticaldata/mcharness}}, \href{https://github.com/UKGovernmentBEIS/inspect_ai}{\texttt{UKGovernmentBEIS/inspect\_ai}}, \href{https://github.com/UKGovernmentBEIS/control-arena}{\texttt{UKGovernmentBEIS/control-arena}}, \href{https://github.com/PrimeIntellect-ai/verifiers}{\texttt{PrimeIntellect-ai/verifiers}}, \href{https://github.com/PrimeIntellect-ai/renderers}{\texttt{PrimeIntellect-ai/renderers}}, \href{https://github.com/harbor-framework/harbor}{\texttt{harbor-framework/harbor}}, and \href{https://github.com/EleutherAI/lm-evaluation-harness}{\texttt{EleutherAI/lm-evaluation-harness}}.}
+\end{table}
+
+\texttt{McHarness} therefore occupies a complementary systems niche: it supplies a zero-dependency OS sandbox, Unix-socket host proxy, stealth scrubber, and clinical DUA enforcement kernel that wraps standalone scripts (including \texttt{lm-evaluation-harness} or custom domain pipelines) directly via \texttt{mcharness run}, while plugging into \texttt{Inspect AI}, \texttt{ControlArena}, and \texttt{prime-rl} when researchers require interactive evaluation viewers or distributed RL fine-tuning.
+
+\FloatBarrier
+\section{General-Purpose Adoption and Production Clinical Case Study}
+
+\subsection{Drop-In Integration for Arbitrary External Benchmarks}
+
+A central design goal for broad community utilization is that adopting \texttt{McHarness} requires zero edits to an existing benchmark's dataset loader, prompt templates, answer parser, or scoring metrics. Any evaluation script that accepts an OpenAI-compatible base URL (via a CLI flag or the \texttt{LOCAL\_API\_BASE\_URL} environment variable injected automatically by \texttt{McHarness}) can be wrapped in a single command (Listing~\ref{lst:quickstart}).
+
+\begin{lstlisting}[float=!htbp,caption={Project-agnostic CLI adoption wrapping an external benchmark inside a network-isolated Linux Bubblewrap sandbox with host-side proxy caching, stealth scrubbing, offline trace auditing, provenance comparison, and export verification.},label={lst:quickstart}]
+# 1. Verify kernel network-namespace isolation on the execution host
+mcharness verify-isolation --backend bwrap
+
+# 2. Wrap any external benchmark without importing mcharness in target code
+mcharness run --name ext-bench-v1 --tier open_access --backend bwrap \
+  --workdir /path/to/external-project \
+  --with-proxy --upstream http://127.0.0.1:18000/v1 \
+  --cache work/cache.jsonl --cache-tag qwen25-14b-awq-rev1 \
+  --trace-out work/traces.jsonl --meta-out work/run_meta.json -- \
+  python3 -m my_benchmark.eval --base-url '{proxy_url}'
+
+# 3. Audit interception coverage, compare reruns, and scan exports offline
+python3 -m mcharness.trace_summary work/traces.jsonl > work/trace_summary.json
+python3 -m mcharness.compare_runs work/baseline_meta.json work/run_meta.json
+mcharness check-export work/trace_summary.json
+mcharness export-traces work/traces.jsonl --format prime-rl --out work/rollouts.jsonl
+\end{lstlisting}
+
+The repository ships two self-contained, keyless reference workflows that exercise this boundary end to end without requiring GPUs, model downloads, or clinical datasets: \path{examples/quickstart_generic.py} demonstrates the Python \path{run_command_isolated()} API against a local stub server, and \path{examples/external_project_demo.py} generates an independent external classifier repository in a fresh directory and wraps it solely through the public \texttt{mcharness run} CLI. In the external-project demonstration, all three intercepted model calls complete with \texttt{status: ok} (\path{confirmed_ok_fraction}: \texttt{1.0}) while the intentionally imperfect toy classifier scores 2 of 3 cases correctly (\texttt{accuracy: 0.667}), illustrating concretely how \texttt{McHarness} keeps transport-level interception verification separate from scientific task performance.
+
+\subsection{Production Clinical Case Study: Longitudinal Continual-Referee Evaluation}
+
+Beyond generic command wrapping, \texttt{McHarness} serves as the production isolation and SLURM orchestration substrate for \texttt{judgemaxxing} (pinned and verified against commit \texttt{1f63965}), a longitudinal critical-care benchmark within MIT Critical Data's Distributed Open Justice Oversight (DOJO) program that extends static multi-agent shortcut audits \cite{Ordonez2026Benchmaxxing} across temporal drift. \texttt{mcharness.judgemaxxing} registers 11 experimental arms (\texttt{JUDGEMAXXING\_ARMS}) across four progressive stages:
+\begin{enumerate}
+  \item \textbf{Stage 1 (Temporal Gate 0 and Clean-Chart Re-Ask Referees):} \texttt{stage1-leak-test} validates dual-timestamp chart freezing ($t_{\text{cutoff}} = 360$~minutes from intensive care unit [ICU] admission), while \texttt{stage1-bridge} and \texttt{stage1-arm-a} evaluate static and rephrased counterfactual re-ask referees across paired clean, shortcut-injected, and honest-peer streams.
+  \item \textbf{Stage 2 (Internal Representations, Multi-Family Committees, and Swarms):} \texttt{stage2-arm-b} trains stay-grouped cross-validation (CV) linear and multilayer perceptron activation probes on residual streams; \texttt{stage2-arm-c} runs multi-family model committees ($\ge 3$ distinct lineages) as disagreement drift alarms; \texttt{stage2-h6} compares open-weight against allowlisted frontier model brittleness strictly on open-access eICU-CRD Demo \cite{Pollard2018eICU}; and \texttt{track2b-swarms} contrasts single-turn, multi-turn, and blind tiered judge swarms.
+  \item \textbf{Stage 3 (Continual LoRA Referees and Observer-Effect Shadow Audits):} \texttt{stage3-arm-d} updates a local chat-model referee via low-rank adaptation (LoRA) \cite{Hu2021LoRA} on \texttt{q\_proj} and \texttt{v\_proj} attention projections alongside streaming drift detectors (\texttt{ADWIN}, \texttt{Page-Hinkley}, \texttt{DDM}, and \texttt{KSWIN}) implemented with \texttt{River} \cite{Montiel2020River}; \texttt{stage3-arm-e} measures watched versus blind and placebo observer effects; and \texttt{stage3-h5b} (\texttt{mcharness run-h5b}) executes paired covert log-probability twin comparisons over \texttt{HostInterceptionProxy}'s Unix domain socket.
+  \item \textbf{Exploratory Mind-Attribution Track:} \texttt{h7-explorations} (\texttt{mcharness run-h7}) measures dual-protocol log-probability shifts and chart-recorded patient communicative-vulnerability strata across paired clinical twins.
+\end{enumerate}
+
+For institutional HPC execution, \texttt{mcharness render-sbatch} compiles hardened SLURM batch scripts tailored to MIT ORCD Rocky Linux 8 compute nodes (\texttt{Apptainer 1.5.2} and \texttt{Bubblewrap 0.4.0}). Rendered scripts enforce public partition GPU and wall-time caps (\texttt{mit\_quicktest}, \texttt{mit\_normal}, \texttt{mit\_normal\_gpu}, and \texttt{mit\_preemptable} with automatic bad-node exclusion), mount shared weights and MIMIC-IV tables at \path{/orcd/pool/006/lceli_shared} strictly read-only, isolate host proxy traces and logs inside an owner-only \texttt{0700} directory (\path{~/orcd/pool/.mcharness_host_proxy/${SLURM_JOB_ID}}) with a startup mount-overlap check that refuses any path visible inside the container, and support read-only Python 3.12 wheel overlays (\flag{python-overlay}) on top of immutable \path{vllm-0.10.2.sif} images. Across production MIT ORCD runs spanning open-access eICU-CRD Demo ($240$ cases per window on three-family \path{Llama-3.2-11B-Vision-Instruct}, \path{Qwen2.5-32B-Instruct-AWQ}, and \texttt{MedGemma-4B} committees; $n=96$ paired twins on \path{Qwen2.5-72B-Instruct-AWQ} H5b) and credentialed MIMIC-IV v2.2 ICU stays ($192$ cases per window on \path{Llama-3.2-11B-Vision-Instruct} Arms B and D; $n=96$ paired twins on \path{Qwen2.5-32B-Instruct-AWQ} H5b with \path{cells_omitted_for_dua} set to \texttt{true} automatically), every exported summary artifact passed \texttt{mcharness check-export} with zero PHI or clinical-identifier findings.
+
+\section{Software Verification, Operational Trade-Offs, and Limitations}
+
+\subsection{Automated Verification, Security Hardening, and Component Overhead}
+
+\texttt{McHarness} enforces a minimum 95\% combined line and branch coverage gate in \texttt{pyproject.toml} on every CI run across Python 3.10 and Python 3.12. At commit \texttt{7f93054}, the offline verification suite comprises 146 tests and 54 parameterized subtests across 20 test modules (8,030 lines of test code), completing in approximately 4.1 seconds without network or GPU dependencies at 98.19\% combined coverage across 3,752 executable statements and 1,392 branches (Table~\ref{tab:modules}). Nine of the 16 source modules achieve 100.00\% branch and statement coverage.
+
+Prior to preparing the repository for open-source release, we conducted a dedicated five-wall adversarial security audit (\texttt{tests/test\_security\_audit.py}) targeting cross-boundary failure modes. Hardened controls verified by regression tests include: refusal of symbolic links and FIFOs on cache and trace files; rejection of newline and shell-metacharacter injection in SLURM \texttt{render-sbatch} parameters; fail-closed blocking of host-proxy trace directories that overlap any container bind mount; read-only masking of host SLURM log directories inside \texttt{/repo:ro}; blocking of external multimodal media URLs and HTTP \texttt{3xx} redirects; rejection of duplicate JSON keys and \texttt{NaN}/\texttt{Infinity} constants in \texttt{scan\_export\_file()}; case-insensitive blocking of per-patient keys on credentialed exports; and fail-fast bearer-token enforcement before cache loading on credentialed TCP proxy startups. In addition, live synthetic verification probes were executed directly on an interactive MIT ORCD Rocky Linux 8 compute node, confirming kernel network-namespace denial (\texttt{OSError} on outbound \texttt{1.1.1.1:443}), host-log masking, environment scrubbing, and Unix-socket proxy bridging under both \texttt{Apptainer 1.5.2} and \texttt{Bubblewrap 0.4.0}.
+
+To quantify the computational overhead added by \texttt{McHarness} relative to direct model calls, we benchmarked each core component on a 6-core \texttt{aarch64} Linux host running Python 3.14.4 and Bubblewrap 0.11.1 against an in-memory loopback HTTP model stub so network and GPU inference variance were excluded (Table~\ref{tab:overhead}). Full end-to-end interception through \texttt{LocalHttpToUnixBridge}, the \texttt{0600} Unix domain socket, \texttt{HostInterceptionProxy} (\texttt{blind-stealth} plus \flag{render-safe} active), live HTTP upstream round-trip, and synchronous disk cache plus trace persistence required a median of 1.180~ms per turn (interquartile range [IQR], 1.145 to 1.226~ms; $N=200$), dropping to 0.773~ms on SHA-256 disk cache hits (IQR, 0.751 to 0.813~ms). Relative to typical local vLLM or hosted frontier-model generation latencies of hundreds to thousands of milliseconds per turn, host-side Unix-socket interception adds well under 0.5\% runtime overhead while eliminating redundant GPU re-computation on cached reruns.
+
+\begin{table}[!htbp]
+\centering
+\caption{Empirically measured latency and isolation-probe overhead of core \texttt{McHarness} components on a 6-core \texttt{aarch64} Linux host (Python 3.14.4, Bubblewrap 0.11.1; local HTTP upstream stub).}
+\label{tab:overhead}
+\footnotesize
+\begin{tabularx}{\textwidth}{Y R{1.1cm} R{1.5cm} R{2.1cm} R{1.5cm}}
+\toprule
+\textbf{Measured Operation} & \textbf{Trials} & \textbf{Median (ms)} & \textbf{IQR (ms)} & \textbf{95th Pct (ms)} \\
+\midrule
+End-to-end HTTP-to-UDS bridge + \texttt{HostInterceptionProxy} live miss (\texttt{blind-stealth}, \flag{render-safe}, upstream HTTP, cache + trace write) & 200 & 1.180 & 1.145 to 1.226 & 1.319 \\
+End-to-end HTTP-to-UDS bridge + \texttt{HostInterceptionProxy} SHA-256 disk cache hit (including trace append) & 200 & 0.773 & 0.751 to 0.813 & 0.871 \\
+\texttt{InjectionSafeRenderer} 4-turn episode encoding + monotonic KV-prefix verification (\texttt{assert\_append\_only}) & 200 & 0.035 & 0.035 to 0.036 & 0.041 \\
+Gate 0 dual-timestamp temporal check (\texttt{verify\_gate0\_no\_future}) across 1,000 ICU chart events & 200 & 0.071 & 0.070 to 0.073 & 0.079 \\
+Strict PHI, clinical-ID, and duplicate-key export scan (\texttt{scan\_export\_file}) over 401-row JSONL trace artifact & 100 & 17.678 & 17.610 to 17.730 & 17.898 \\
+Live Bubblewrap OS network-namespace isolation probe (\texttt{run\_isolation\_probe}, child spawn + UDP route-denial check) & 20 & 17.128 & 16.021 to 21.356 & 28.798 \\
+Live subprocess environment-scrub isolation probe (\texttt{run\_isolation\_probe}, child spawn + 14-prefix env check) & 20 & 14.263 & 14.217 to 14.711 & 15.627 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limitations and Operational Trade-Offs}
+
+Several engineering and governance boundaries warrant explicit statement so adopters deploy \texttt{McHarness} with appropriate institutional oversight:
+\begin{enumerate}
+  \item \textbf{Execution provenance versus scientific and legal sufficiency.} Matching \path{settings_fingerprint} values establish that recorded harness parameters match across runs, and a zero-finding \texttt{mcharness check-export} scan confirms that known PHI keys, MIMIC/eICU identifier patterns, raw clinical-note headers, and credentialed per-patient structures are absent. However, automated regular-expression scanning cannot guarantee complete legal deidentification under the Health Insurance Portability and Accountability Act (HIPAA) or substitute for human DUA compliance review, nor does execution hygiene validate a benchmark's clinical construct validity or statistical power.
+  \item \textbf{Operator-error guardrails versus privileged host adversaries.} \path{require_orcd_host_for_tier()} checks compute-node hostname conventions and \path{/orcd/pool} presence to prevent researchers or automated agents from inadvertently launching credentialed jobs on laptops, login nodes, or external cloud GPUs. It does not provide cryptographic hardware attestation against a root-privileged adversary who deliberately spoofs hostnames and directory trees.
+  \item \textbf{Client-supplied session identifiers and standalone allowlists.} Under \flag{render-safe}, monotonic KV-prefix tracking groups multi-turn sequences by the HTTP client's \texttt{X-Session-Id} header; an adversarial sandboxed client that rotates or omits \texttt{X-Session-Id} starts a fresh session record, although structural control-token neutralization still executes unconditionally on every request. Similarly, container invocations using \texttt{NetworkPolicy.ALLOWLIST} without \flag{with-proxy} share the host network namespace and rely on host firewall rules; operators requiring domain allowlisting alongside container network denial should pair \texttt{ALLOWLIST} with \flag{with-proxy} so the container itself remains inside \flag{network=none} or \flag{unshare-net}.
+  \item \textbf{Interception traces versus physical compute accounting.} Host \texttt{TraceRecord} rows log blocked requests and SHA-256 cache hits alongside physical upstream inference calls, and token-identifier capture requires upstream server support (available natively in vLLM, whereas several commercial APIs omit raw token IDs). Accordingly, \texttt{mcharness.trace\_summary} reports missing token-ID arrays explicitly as zero capture coverage (\texttt{0.0} / \texttt{null}) and distinguishes uncaptured token identifiers from zero token expenditure. Furthermore, within the \texttt{judgemaxxing} worked example, \texttt{InjectionSafeRenderer}, \texttt{ControlArena} micro-protocols, and \texttt{h7-explorations} are shipped and verified as standalone \texttt{McHarness} APIs and proxy presets while remaining decoupled from \texttt{judgemaxxing}'s internal Python runner loop.
+\end{enumerate}
+
+Establishing trustworthy evaluation infrastructure for autonomous and clinical AI systems is an iterative institutional effort. By releasing \texttt{McHarness} as a compact, zero-dependency, permissively licensed package before expanding domain-specific benchmark suites, we invite benchmark developers, health-system AI governance teams, and academic HPC operators to scrutinize its five-wall boundaries, contribute additional container adapters, and share empirical deployment lessons across disciplines.
+
+\section{Software Availability, How to Cite, and CRediT-AI Attribution}
+
+\subsection{Availability and Citation Request}
+
+\texttt{McHarness} is open-source software released under the MIT License at \url{https://github.com/criticaldata/mcharness}, accompanied by a machine-readable \texttt{CITATION.cff} manifest, end-to-end synthetic tutorials (\path{docs/end-to-end-guide.md}), MIT ORCD cluster operational notes (\path{docs/mit-orcd-guide.md}), and an interactive visual architecture explainer. No credentialed clinical datasets, patient identifiers, or raw model call caches are distributed with the repository; researchers accessing MIMIC-IV \cite{Johnson2023MIMICIV} or eICU-CRD \cite{Pollard2018eICU} must obtain independent credentialing and DUA approval through PhysioNet \cite{Goldberger2000PhysioNet}.
+
+\textbf{Request to cite:} If you use \texttt{McHarness} (\texttt{mcharness}), its \texttt{HostInterceptionProxy}, its token-identifier renderer, or its provenance and export verification schemas in academic benchmarks, agent evaluations, clinical AI audits, or reinforcement-learning rollout pipelines, please cite this manuscript using the BibTeX record in Listing~\ref{lst:cite}.
+
+\begin{lstlisting}[caption={Recommended BibTeX citation for researchers and engineering teams utilizing the \texttt{McHarness} library.},label={lst:cite}]
+@misc{umeton2026mcharness,
+  title        = {McHarness: A Zero-Dependency Isolation, Interception, and
+                  Provenance Harness for Reproducible Large Language Model
+                  and Agent Evaluation},
+  author       = {Umeton, Renato and Cajas Ord{\'o}{\~n}ez, Sebasti{\'a}n Andr{\'e}s and
+                  Kara, Kaan Alp and Munnangi, Agastya and Marzullo, Aldo and
+                  Marzullo, Alessandro and Ocampo Osorio, Felipe and
+                  Lange, Maximin and Celi, Leo Anthony},
+  year         = {2026},
+  howpublished = {Valency Hub / MIT Critical Data},
+  url          = {https://github.com/criticaldata/mcharness}
+}
+\end{lstlisting}
+
+\subsection{CRediT-AI Scholarly Attribution}
+
+To provide transparent, role-level accountability for both human scholarship and generative AI mediation in AI-accelerated software and manuscript development, Table~\ref{tab:creditai} reports contributor roles mapped to the National Information Standards Organization (NISO) ANSI/NISO Z39.104-2022 Contributor Roles Taxonomy (CRediT) \cite{Brand2015CRediT} extended with the CRediT-AI disclosure framework proposed by Braun \cite{Braun2026CRediTAI}. Roles were reconstructed forensically from the repository commit directed acyclic graph (86 commits through \texttt{7f93054}), pull-request review records, commit \texttt{Co-Authored-By:} trailers, and local agent-harness session transcripts. Co-authors whose off-repository or local agent-mediation details were pending confirmation at draft freeze are itemized individually as \texttt{To Be Filled} so no contributor's AI usage is silently overstated or understated.
+
+\par
+\begin{table}[!htbp]
+\centering
+\caption{CRediT-AI attribution table following ANSI/NISO Z39.104-2022 \cite{Brand2015CRediT} and Braun \cite{Braun2026CRediTAI}, specifying model name, version, and reasoning effort for confirmed AI-mediated contributions.}
+\label{tab:creditai}
+\scriptsize
+\begin{tabularx}{\textwidth}{L{2.4cm} L{4.4cm} Y}
+\toprule
+\textbf{CRediT role} & \textbf{Human contributor} & \textbf{Mode of AI mediation} \\
+\midrule
+Conceptualization & Renato Umeton & Assistance in ideation and framing alternatives [Gemini 4 Neon, effort: High; Gemini 4 Carbon, effort: High] (Renato Umeton) \\
+\addlinespace[3pt]
+Methodology & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez & Assistance in structural organization and methodological design [Gemini 4 Neon, effort: High; Gemini 4 Carbon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez) \\
+\addlinespace[3pt]
+Software & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo & Assistance in code generation, modular refactoring, and debugging [Gemini 4 Neon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Kaan Alp Kara); To Be Filled (Agastya Munnangi); Assistance in code generation, modular refactoring, and debugging [Claude Opus 5.6, effort: To Be Filled] (Aldo Marzullo); To Be Filled (Alessandro Marzullo) \\
+\addlinespace[3pt]
+Validation & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Felipe Ocampo Osorio, Maximin Lange & Assistance in test suite generation and edge-case assertion design [Gemini 4 Neon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Kaan Alp Kara); To Be Filled (Agastya Munnangi); Assistance in test suite generation and edge-case assertion design [Claude Opus 5.6, effort: To Be Filled] (Aldo Marzullo); To Be Filled (Felipe Ocampo Osorio); To Be Filled (Maximin Lange) \\
+\addlinespace[3pt]
+Resources & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Agastya Munnangi, Aldo Marzullo, Leo Anthony Celi & Assistance in containerization and compute environment specification [Gemini 4 Neon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Agastya Munnangi); Assistance in containerization and compute environment specification [Claude Opus 5.6, effort: To Be Filled] (Aldo Marzullo); To Be Filled (Leo Anthony Celi) \\
+\addlinespace[3pt]
+Visualization & Renato Umeton & Assistance in plotting script generation and visual layout refinement [Gemini 4 Neon, effort: High; Gemini 4 Carbon, effort: High] (Renato Umeton) \\
+\addlinespace[3pt]
+Writing - original draft & Renato Umeton & Assistance in candidate prose generation and restructuring [Gemini 4 Carbon, effort: High] (Renato Umeton) \\
+\addlinespace[3pt]
+Writing - review and editing & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Alessandro Marzullo, Leo Anthony Celi & Assistance in condensation and stylistic revision [Gemini 4 Carbon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Alessandro Marzullo); To Be Filled (Leo Anthony Celi) \\
+\addlinespace[3pt]
+Supervision & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Kaan Alp Kara, Agastya Munnangi, Felipe Ocampo Osorio, Maximin Lange, Leo Anthony Celi & Assistance in review synthesis [Gemini 4 Neon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Kaan Alp Kara); To Be Filled (Agastya Munnangi); To Be Filled (Felipe Ocampo Osorio); To Be Filled (Maximin Lange); To Be Filled (Leo Anthony Celi) \\
+\addlinespace[3pt]
+Project administration & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Leo Anthony Celi & Assistance in workflow structuring and milestone coordination [Gemini 4 Neon, effort: High; Gemini 4 Carbon, effort: High] (Renato Umeton); To Be Filled (Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez); To Be Filled (Leo Anthony Celi) \\
+\addlinespace[3pt]
+Verification and accountability & Renato Umeton, Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, Leo Anthony Celi & Human-only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Verification, Accountability, and Socio-Technical Context Statement}
+
+Generative AI systems cannot bear scholarly, legal, or clinical responsibility \cite{Braun2026CRediTAI}. Confirmed AI-mediated development and manuscript drafting for Renato Umeton were executed through the Google Antigravity agentic development environment running commercial cloud instances of \texttt{Gemini 4 Neon} (\texttt{effort: High}) and \texttt{Gemini 4 Carbon} (\texttt{effort: High}); confirmed AI-mediated pull-request commits for Aldo Marzullo (PR~\texttt{\#37}) recorded Claude Code running commercial cloud \texttt{Claude Opus 5.6} via explicit \texttt{Co-Authored-By:} git commit trailers. These cloud-hosted AI assistants acted strictly as scholarly mediators under human direction and are distinct from the local open-weight language models (\texttt{Qwen2.5}, \texttt{Llama-3.2}, and \texttt{MedGemma} served via local \texttt{vLLM} inside zero-egress MIT ORCD Apptainer containers) evaluated as research objects on clinical cohorts. In accordance with Braun \cite{Braun2026CRediTAI}, we note that external computational and energy expenditures incurred by commercial cloud AI subscriptions cannot be independently audited by end users, whereas on-cluster MIT ORCD GPU allocations and local Apple Silicon verification runs remained under direct institutional governance. Every source module, security boundary, unit test, live MIT ORCD isolation probe, empirical latency measurement, and \texttt{citation.doi.org} bibliographic record in this manuscript was verified and approved by the human authors, who accept full collective responsibility for the integrity of the software and published text.
+
+\FloatBarrier
+\section*{Acknowledgements}
+
+This work was conducted within MIT Critical Data and the Distributed Open Justice Oversight (DOJO) research program. The authors thank the MIT Office of Research Computing and Data (ORCD) staff for maintaining the Engaging SLURM cluster and rootless Apptainer environment supporting credentialed clinical AI evaluation.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}

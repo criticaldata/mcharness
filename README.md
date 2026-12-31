@@ -16,9 +16,9 @@ Zero runtime dependencies (Python 3.10+ stdlib only). Designed to wrap **any** L
 2. **Fail-Closed Data Tier, Host & Egress Enforcement (`mcharness.config`, `mcharness.hardware`):** `CREDENTIALED` cohorts (e.g., `MIMIC-IV`, full `eICU`, `Healthcare InSilico`) physically cannot reach external APIs, require institutional compute-node verification (`require_orcd_host_for_tier`), and enforce `0600` owner-only permissions on caches and traces; `OPEN_ACCESS` tiers require explicit opt-in (`--allow-remote-api`) and host allowlisting.
 3. **Out-of-Sandbox Host Interception Proxy (`mcharness.proxy`):** OpenAI-compatible HTTP / Unix-domain-socket proxy modeled on Prime Intellect's [`verifiers`](https://github.com/PrimeIntellect-ai/verifiers) architecture—owns per-turn `stop`, `intercept`, `tool_gate`, and `shadow` hooks (`--protocol {none,blind-stealth,shadow-monitor,pre-action-gate,blind-tiered}`, `--render-safe`), SHA-256 disk replay caching across restarts, multi-upstream `--route`, and tamper-proof `token_ids` + `top-k logprobs` capture.
 4. **Token-Level Injection & Observer-Stealth Isolation (`mcharness.renderer`, `mcharness.protocols`):** Structural `<|environment|>` / `<|return|>` token-ID rendering neutralizes prompt injection and guarantees append-only KV prefix reuse; environment scrubbing strips eval/referee tells so blind evaluations stay uncontaminated.
-5. **Unified Provenance, Gate 0 & Dual Export (`mcharness.provenance`, `mcharness.inspect_bridge`):** Deterministic settings fingerprints, Gate 0 temporal (`charttime <= t` AND `storetime <= t`) verification, PHI/ID & credentialed per-patient export scanning (`mcharness check-export`), offline provenance comparison (`mcharness.compare_runs`), and export to **Inspect AI** eval logs (`@sandboxenv(name="mcharness")`) or **`prime-rl`** rollout JSONL.
+5. **Unified Provenance, Gate 0 & Dual Export (`mcharness.provenance`, `mcharness.inspect_bridge`):** Deterministic settings fingerprints, Gate 0 temporal (`charttime <= t` AND `storetime <= t`) verification, PHI/ID & credentialed per-patient export scanning (`mcharness check-export`), offline provenance comparison and trace aggregation (`mcharness.compare_runs`, `mcharness.trace_summary`), and export to **Inspect AI** eval logs (`@sandboxenv(name="mcharness")`) or **`prime-rl`** rollout JSONL.
 
-See [Architecture](docs/architecture.md), the [MIT IS&T & ORCD Engaging Cluster Guide](docs/mit-orcd-guide.md), and the [Harness Comparison Table](docs/comparison.md).
+See [Architecture](docs/architecture.md), the [MIT IS&T & ORCD Engaging Cluster Guide](docs/mit-orcd-guide.md), the [Harness Comparison Table](docs/comparison.md), the [McHarness Manuscript (PDF)](docs/manuscript/main.pdf) ([LaTeX source](docs/manuscript/main.tex)), and the [Interactive Research & Architecture Explainer](https://criticaldata.github.io/mcharness/) ([HTML source](index.html)).
 
 ---
 
@@ -78,7 +78,7 @@ pip install -e ".[renderers]"   # Prime Intellect token-ID renderers
 
 | Layer | Paths | Purpose |
 |---|---|---|
-| **Core Harness (project-agnostic)** | `mcharness/config.py`, `sandbox.py`, `proxy.py`, `runner.py`, `hardware.py`, `provenance.py`, `compare_runs.py`, `renderer.py`, `protocols.py`, `inspect_bridge.py`, `cli.py` | Reusable five-wall isolation, host proxy (`--protocol`, `--render-safe`), generic `mcharness run` runner, hardware/ORCD host guards, PHI/DUA export scanner, provenance diffing, and Inspect/`prime-rl` bridges. |
+| **Core Harness (project-agnostic)** | `mcharness/config.py`, `sandbox.py`, `proxy.py`, `runner.py`, `hardware.py`, `provenance.py`, `compare_runs.py`, `trace_summary.py`, `renderer.py`, `protocols.py`, `inspect_bridge.py`, `cli.py` | Reusable five-wall isolation, host proxy (`--protocol`, `--render-safe`), generic `mcharness run` runner, hardware/ORCD host guards, PHI/DUA export scanner, provenance diffing, trace summarization, and Inspect/`prime-rl` bridges. |
 | **Generic Example** | [`examples/quickstart_generic.py`](examples/quickstart_generic.py), [`examples/README.md`](examples/README.md) | Minimal keyless end-to-end example showing how any repo can adopt `mcharness`. |
 | **Worked Example (`judgemaxxing`)** | `mcharness/judgemaxxing.py`, `mcharness/h5b.py`, `mcharness/h7.py`, [`examples/judgemaxxing/README.md`](examples/judgemaxxing/README.md), [`docs/arms/`](docs/arms/) | Full clinical benchmark adapter: 11 registered arms, ORCD SLURM `.sbatch` generation (`plan-arm`, `run-arm`, `render-sbatch`), H5b covert-logprob runner (`run-h5b`), H7 Explorations 1–2 runner (`run-h7`), and arm runbooks. |
 
@@ -132,6 +132,29 @@ mcharness render-sbatch stage3-arm-d --source mimic_iv --preemptable \
 > - **Offline synthetic smoke tests (`--source synthetic --mock`):** Run on any CPU laptop in seconds (no GPU required).
 > - **Apple Silicon (`local-mps`, `local-mps-64`, `local-mps-128`):** Serve local open-weight models via **Ollama**, **`llama.cpp`**, or **`mlx_lm.server`**. Strictly for **synthetic and open-access** runs—fail-closed blocked on credentialed cohorts.
 > - **Credentialed clinical cohorts (`MIMIC-IV`, full `eICU`, `Healthcare InSilico`):** Must run strictly on verified MIT ORCD compute nodes (`orcd-*`) with local open-weight servers, zero egress (`--net --network=none`), and `0600` owner-only cache/trace permissions.
+
+---
+
+## Citation
+
+If you use `McHarness` (`mcharness`), its `HostInterceptionProxy`, its token-ID renderer, or its provenance and export verification schemas in your benchmarks, agent evaluations, clinical AI studies, or reinforcement-learning pipelines, please cite the `McHarness` manuscript ([PDF](docs/manuscript/main.pdf) · [LaTeX](docs/manuscript/main.tex) · [`CITATION.cff`](CITATION.cff)):
+
+> Umeton, R., Cajas Ordóñez, S. A., Kara, K. A., Munnangi, A., Marzullo, A., Marzullo, A., Ocampo Osorio, F., Lange, M., & Celi, L. A. (2026). *McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation*. Valency Hub / MIT Critical Data. https://github.com/criticaldata/mcharness
+
+```bibtex
+@misc{umeton2026mcharness,
+  title        = {McHarness: A Zero-Dependency Isolation, Interception, and
+                  Provenance Harness for Reproducible Large Language Model
+                  and Agent Evaluation},
+  author       = {Umeton, Renato and Cajas Ord{\'o}{\~n}ez, Sebasti{\'a}n Andr{\'e}s and
+                  Kara, Kaan Alp and Munnangi, Agastya and Marzullo, Aldo and
+                  Marzullo, Alessandro and Ocampo Osorio, Felipe and
+                  Lange, Maximin and Celi, Leo Anthony},
+  year         = {2026},
+  howpublished = {Valency Hub / MIT Critical Data},
+  url          = {https://github.com/criticaldata/mcharness}
+}
+```
 
 ---
 
