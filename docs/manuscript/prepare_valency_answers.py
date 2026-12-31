@@ -234,7 +234,7 @@ def build_answers(
             "Project administration",
         ]
     )
-    claude_roles = match_roles(["Software", "Validation", "Resources"])
+    claude_roles = match_roles(["Software", "Validation", "Resources", "Supervision"])
     openai_roles = match_roles(["Software", "Validation", "Supervision"])
     grok_roles = match_roles(["Validation", "Supervision"])
     lleome_roles = match_roles(["Writing - review and editing", "Supervision"])
