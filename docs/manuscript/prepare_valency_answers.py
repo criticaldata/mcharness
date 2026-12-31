@@ -66,8 +66,8 @@ def build_answers(
             "family_name": "Umeton",
             "me": True,
             "affiliations": [
-                {"name": "St. Jude Children's Research Hospital", "country": "US"},
                 {"name": "Massachusetts Institute of Technology", "country": "US"},
+                {"name": "St. Jude Children's Research Hospital", "country": "US"},
                 {"name": "Harvard T.H. Chan School of Public Health", "country": "US"},
             ],
         },

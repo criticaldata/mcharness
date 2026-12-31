@@ -31,6 +31,7 @@
 }
 
 \definecolor{mitred}{HTML}{A31F34}
+\definecolor{mitgray}{HTML}{8A8B8C}
 \definecolor{linkblue}{HTML}{025E8D}
 \definecolor{inkdark}{HTML}{191919}
 \definecolor{mutedgray}{HTML}{5E5E5E}
@@ -116,57 +117,91 @@
 \setlist[enumerate]{topsep=3pt,itemsep=2pt,leftmargin=18pt}
 \setlist[itemize]{topsep=3pt,itemsep=2pt,leftmargin=18pt}
 
-\title{\textbf{McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation}}
-
-\author{
-  \textbf{Renato Umeton}\textsuperscript{1,2,3,*} \and
-  \textbf{Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez}\textsuperscript{2,*} \and
-  \textbf{Kaan Alp Karamanlı}\textsuperscript{4} \and
-  \textbf{Agastya Munnangi}\textsuperscript{2,5} \and
-  \textbf{Aldo Marzullo}\textsuperscript{6} \and
-  \textbf{Alessandro Marzullo}\textsuperscript{2,7} \and
-  \textbf{Felipe Ocampo Osorio}\textsuperscript{2,8} \and
-  \textbf{Maximin Lange}\textsuperscript{9} \and
-  \textbf{Leo Anthony Celi}\textsuperscript{2,3,10,*}
-}
-
-\date{January 2027}
-
 \begin{document}
 
-\maketitle
-
-\begin{center}
-\small
-\textsuperscript{1}Office of Data Science, St.\ Jude Children's Research Hospital, Memphis, TN, USA\\
-\textsuperscript{2}MIT Critical Data, Massachusetts Institute of Technology, Cambridge, MA, USA\\
-\textsuperscript{3}Harvard T.H.\ Chan School of Public Health, Boston, MA, USA\\
-\textsuperscript{4}King's College London, Institute of Psychiatry, Psychology \& Neuroscience, Department of Psychosis Studies, London, United Kingdom\\
-\textsuperscript{5}Georgia State University, Atlanta, GA, USA\\
-\textsuperscript{6}Politecnico di Milano, Milan, Italy\\
-\textsuperscript{7}University of Massachusetts Amherst, Amherst, MA, USA\\
-\textsuperscript{8}Unidad de Inteligencia Artificial, Fundaci\'{o}n Valle del Lili, Cali, Colombia\\
-\textsuperscript{9}King's College London, London, United Kingdom\\
-\textsuperscript{10}Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center, Boston, MA, USA\\[4pt]
-\textsuperscript{*}Correspondence and repository stewardship: \href{mailto:renato.umeton@stjude.org}{renato.umeton@stjude.org}; \href{mailto:sebasmos@mit.edu}{sebasmos@mit.edu}; \href{mailto:lceli@mit.edu}{lceli@mit.edu}\\[4pt]
-\textbf{Code:} \url{https://github.com/criticaldata/mcharness}\\
-\textbf{Explainer:} \url{https://criticaldata.github.io/mcharness/}
-\end{center}
-
-\vspace{6pt}
-\hrule
-\vspace{8pt}
-
-\begin{abstract}
+% ==================== FIRST-PAGE MIT CRITICAL DATA MASTHEAD (DEEPMIND TECHNICAL REPORT STYLE) ====================
+\vspace*{-0.55in}
 \noindent
-Empirical evaluation of LLMs and autonomous multi-agent systems increasingly spans local workstations, containerized cloud runners, and shared high-performance computing (HPC) clusters, including regulated health care environments governed by strict data use agreements (DUAs). Contemporary frontier and reasoning models also perceive when they are undergoing evaluation, shifting behavior selectively under perceived scrutiny while omitting influential scoring cues from self-reported explanations. Existing evaluation frameworks frequently bundle large third-party dependency trees, assume root-privileged container daemons unavailable on academic HPC nodes, or execute model gateways inside the same OS trust domain as the evaluated agent. Here we present \texttt{McHarness}, an open-source, zero-runtime-dependency Python 3.10+ isolation, interception, and provenance harness organized around five layered defense-in-depth walls: (1) provider-agnostic rootless OS and container sandboxing across Apptainer, Linux Bubblewrap, Docker, and environment-scrubbed subprocesses; (2) fail-closed dataset-tier, compute-host, and network-egress enforcement; (3) an out-of-sandbox OpenAI-compatible host interception proxy (covering local open-weight servers and commercial models such as Claude or Gemini accessed via OpenAI-compatible endpoints) communicating across owner-only (\texttt{0600}) Unix domain sockets (UDS) or token-authenticated loopback ports with SHA-256 disk replay caching and log-probability capture; (4) structural token-identifier rendering and ambient environment scrubbing to neutralize indirect prompt injection and evaluation-awareness cues; and (5) deterministic configuration fingerprinting, dual-timestamp temporal leakage verification, protected health information (PHI) export scanning, and interoperability bridges to \texttt{Inspect AI} and \texttt{prime-rl}. \texttt{McHarness} wraps arbitrary CLI benchmarks without modifying task-scoring code and supports production deployment across longitudinal clinical oversight experiments on MIT ORCD compute nodes. \texttt{McHarness} is released under the MIT License at \url{https://github.com/criticaldata/mcharness}; researchers using the library, its host interception proxy, or its provenance and export schemas are asked to cite this manuscript.
-\end{abstract}
+\begin{tikzpicture}[baseline=(banner.base)]
+  % Exact MIT geometric mark (1:1 vector match to MIT Critical Data logo)
+  \begin{scope}[x=0.0052cm, y=0.0052cm]
+    \draw[mitred,  line width=0.182cm, line cap=butt] (17.5, 0)   -- (17.5, 166);
+    \draw[mitred,  line width=0.182cm, line cap=butt] (74.5, 53)  -- (74.5, 166);
+    \draw[mitred,  line width=0.182cm, line cap=butt] (131.5, 0)  -- (131.5, 166);
+    \draw[mitred,  line width=0.182cm, line cap=butt] (188.5, 133)-- (188.5, 166);
+    \draw[mitgray, line width=0.182cm, line cap=butt] (188.5, 0)  -- (188.5, 113);
+    \draw[mitred,  line width=0.182cm, line cap=butt] (246.5, 0)  -- (246.5, 113);
+    \draw[mitred,  line width=0.172cm, line cap=butt] (229, 149.5)-- (321, 149.5);
+  \end{scope}
+  % Wordmark paired beside MIT mark
+  \node[anchor=west, inner sep=0pt, font=\sffamily\bfseries\fontsize{19}{21}\selectfont, text=inkdark] (banner) at (1.98cm, 0.56cm) {MIT Critical Data};
+  \node[anchor=west, inner sep=0pt, font=\sffamily\fontsize{7.2}{8.5}\selectfont, text=mutedgray] at (2.00cm, 0.14cm) {MASSACHUSETTS INSTITUTE OF TECHNOLOGY};
+  % Right-aligned technical report metadata
+  \node[anchor=east, inner sep=0pt, font=\sffamily\bfseries\fontsize{8.5}{10}\selectfont, text=inkdark] at (\dimexpr\textwidth-1.6pt\relax, 0.56cm) {Technical Report};
+  \node[anchor=east, inner sep=0pt, font=\sffamily\fontsize{8.0}{9.5}\selectfont, text=mutedgray] at (\dimexpr\textwidth-1.6pt\relax, 0.14cm) {January 2027};
+  % Signature bottom hairline with MIT crimson accent bar
+  \draw[linegray, line width=0.8pt] (0, -0.26cm) -- (\dimexpr\textwidth-1.6pt\relax, -0.26cm);
+  \draw[mitred,   line width=1.8pt] (0, -0.26cm) -- (1.72cm, -0.26cm);
+\end{tikzpicture}
 
-\vspace{6pt}
-\noindent\textbf{Keywords:} LLM evaluation; benchmark isolation; evaluation awareness; silent gaming; agent oversight; host interception proxy; clinical AI governance; reproducible research software.
+\vspace{14pt}
+\begin{flushleft}
+{\sffamily\bfseries\fontsize{17.5}{22}\selectfont\color{inkdark}
+McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation\par}
+
+\vspace{10pt}
+{\normalsize
+\textbf{Renato Umeton}\textsuperscript{1,2,3,*},\;
+\textbf{Sebasti\'{a}n Andr\'{e}s Cajas Ord\'{o}\~{n}ez}\textsuperscript{1,*},\;
+\textbf{Kaan Alp Karamanlı}\textsuperscript{4},\;
+\textbf{Agastya Munnangi}\textsuperscript{1,5},\;
+\textbf{Aldo Marzullo}\textsuperscript{6},\;
+\textbf{Alessandro Marzullo}\textsuperscript{1,7},\;
+\textbf{Felipe Ocampo Osorio}\textsuperscript{1,8},\;
+\textbf{Maximin Lange}\textsuperscript{9},\;
+and \textbf{Leo Anthony Celi}\textsuperscript{1,3,10,*}\par}
+
+\vspace{7pt}
+{\footnotesize\color{inkdark}
+\textsuperscript{1}MIT Critical Data, Massachusetts Institute of Technology, Cambridge, MA, USA;\;
+\textsuperscript{2}Office of Data Science, St.\ Jude Children's Research Hospital, Memphis, TN, USA;\;
+\textsuperscript{3}Harvard T.H.\ Chan School of Public Health, Boston, MA, USA;\;
+\textsuperscript{4}King's College London, Institute of Psychiatry, Psychology \& Neuroscience, Department of Psychosis Studies, London, United Kingdom;\;
+\textsuperscript{5}Georgia State University, Atlanta, GA, USA;\;
+\textsuperscript{6}Politecnico di Milano, Milan, Italy;\;
+\textsuperscript{7}University of Massachusetts Amherst, Amherst, MA, USA;\;
+\textsuperscript{8}Unidad de Inteligencia Artificial, Fundaci\'{o}n Valle del Lili, Cali, Colombia;\;
+\textsuperscript{9}King's College London, London, United Kingdom;\;
+\textsuperscript{10}Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center, Boston, MA, USA\\[4pt]
+\textsuperscript{*}Correspondence and repository stewardship: \href{mailto:renato.umeton@stjude.org}{renato.umeton@stjude.org}; \href{mailto:sebasmos@mit.edu}{sebasmos@mit.edu}; \href{mailto:lceli@mit.edu}{lceli@mit.edu}\\[3pt]
+\textbf{Code:} \url{https://github.com/criticaldata/mcharness}\quad
+\textbf{PyPI:} \url{https://pypi.org/project/mcharness/}\\
+\textbf{Explainer:} \url{https://criticaldata.github.io/mcharness/}
+\par}
+\end{flushleft}
+
 \vspace{8pt}
-\hrule
-\vspace{12pt}
+\noindent
+\begin{tikzpicture}
+  \node[
+    draw=linegray,
+    line width=0.65pt,
+    fill=panelbg,
+    rounded corners=4pt,
+    inner sep=11pt,
+    text width=\dimexpr\textwidth-24pt\relax,
+    align=justify
+  ] {
+    {\sffamily\bfseries\small\color{inkdark} Abstract}\\[4pt]
+    {\small
+    Empirical evaluation of LLMs and autonomous multi-agent systems increasingly spans local workstations, containerized cloud runners, and shared high-performance computing (HPC) clusters, including regulated health care environments governed by strict data use agreements (DUAs). Contemporary frontier and reasoning models also perceive when they are undergoing evaluation, shifting behavior selectively under perceived scrutiny while omitting influential scoring cues from self-reported explanations. Existing evaluation frameworks frequently bundle large third-party dependency trees, assume root-privileged container daemons unavailable on academic HPC nodes, or execute model gateways inside the same OS trust domain as the evaluated agent. Here we present \texttt{McHarness}, an open-source, zero-runtime-dependency Python 3.10+ isolation, interception, and provenance harness organized around five layered defense-in-depth walls: (1) provider-agnostic rootless OS and container sandboxing across Apptainer, Linux Bubblewrap, Docker, and environment-scrubbed subprocesses; (2) fail-closed dataset-tier, compute-host, and network-egress enforcement; (3) an out-of-sandbox OpenAI-compatible host interception proxy (covering local open-weight servers and commercial models such as Claude or Gemini accessed via OpenAI-compatible endpoints) communicating across owner-only (\texttt{0600}) Unix domain sockets (UDS) or token-authenticated loopback ports with SHA-256 disk replay caching and log-probability capture; (4) structural token-identifier rendering and ambient environment scrubbing to neutralize indirect prompt injection and evaluation-awareness cues; and (5) deterministic configuration fingerprinting, dual-timestamp temporal leakage verification, protected health information (PHI) export scanning, and interoperability bridges to \texttt{Inspect AI} and \texttt{prime-rl}. \texttt{McHarness} wraps arbitrary CLI benchmarks without modifying task-scoring code and supports production deployment across longitudinal clinical oversight experiments on MIT ORCD compute nodes. \texttt{McHarness} is released under the MIT License at \url{https://github.com/criticaldata/mcharness}; researchers using the library, its host interception proxy, or its provenance and export schemas are asked to cite this manuscript.\par}
+  };
+\end{tikzpicture}
+
+\vspace{7pt}
+\noindent{\small\textbf{Keywords:} LLM evaluation; benchmark isolation; evaluation awareness; silent gaming; agent oversight; host interception proxy; clinical AI governance; reproducible research software.}
+
+\newpage
 
 \section{Introduction}
 

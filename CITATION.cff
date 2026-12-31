@@ -29,7 +29,7 @@ contact:
   - family-names: Umeton
     given-names: Renato
     email: "renato.umeton@stjude.org"
-    affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Office of Data Science, St. Jude Children's Research Hospital; Harvard T.H. Chan School of Public Health"
   - family-names: "Cajas Ordóñez"
     given-names: "Sebastián Andrés"
     email: "sebasmos@mit.edu"
@@ -42,7 +42,7 @@ authors:
   - family-names: Umeton
     given-names: Renato
     email: "renato.umeton@stjude.org"
-    affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Office of Data Science, St. Jude Children's Research Hospital; Harvard T.H. Chan School of Public Health"
   - family-names: "Cajas Ordóñez"
     given-names: "Sebastián Andrés"
     email: "sebasmos@mit.edu"
@@ -82,7 +82,7 @@ preferred-citation:
     - family-names: Umeton
       given-names: Renato
       email: "renato.umeton@stjude.org"
-      affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Office of Data Science, St. Jude Children's Research Hospital; Harvard T.H. Chan School of Public Health"
     - family-names: "Cajas Ordóñez"
       given-names: "Sebastián Andrés"
       email: "sebasmos@mit.edu"
