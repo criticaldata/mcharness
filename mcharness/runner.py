@@ -7,6 +7,7 @@ coupling to a specific benchmark repository.
 
 from __future__ import annotations
 
+import os
 import shlex
 import tempfile
 from collections.abc import Sequence
@@ -34,8 +35,10 @@ from mcharness.provenance import (
 )
 from mcharness.proxy import HostInterceptionProxy, make_openai_http_upstream
 from mcharness.sandbox import (
+    _BWRAP_BASE_DIRS,
     SandboxExecResult,
     SandboxRunner,
+    _path_covered_by_roots,
     resolve_bridge_python_for_backend,
 )
 
@@ -138,13 +141,26 @@ def run_command_isolated(
     if not cmd_list:
         raise ValueError("run_command_isolated requires a non-empty command")
 
+    effective_mounts = list(mounts)
+    resolved_backend = backend or (
+        SandboxBackend.APPTAINER if tier is DatasetTier.CREDENTIALED else SandboxBackend.SUBPROCESS
+    )
+    if workdir and resolved_backend is SandboxBackend.BWRAP:
+        workdir_abs = os.path.abspath(workdir)
+        if Path(workdir_abs).exists():
+            covered = [*_BWRAP_BASE_DIRS, *(m.sandbox_path for m in effective_mounts)]
+            if not _path_covered_by_roots(workdir_abs, covered):
+                effective_mounts.append(
+                    MountSpec(host_path=workdir_abs, sandbox_path=workdir_abs, read_only=True)
+                )
+
     profile = build_generic_profile(
         name=name,
         tier=tier,
         backend=backend,
         hardware=hardware,
         container_image=container_image,
-        mounts=mounts,
+        mounts=effective_mounts,
         timeout_seconds=timeout,
         allow_remote_api=allow_remote_api,
         allowed_hosts=allowed_hosts,
@@ -159,6 +175,16 @@ def run_command_isolated(
         ):
             raise ValueError(f"proxy_port must be an integer in 0..65535, got {proxy_port!r}")
         profile.validate_endpoint(upstream_url)
+        if profile.backend is not SandboxBackend.SUBPROCESS and profile.mounts:
+            mounted_host_roots = [os.path.realpath(m.host_path) for m in profile.mounts]
+            for label, artifact in (("cache_path", cache_path), ("trace_out", trace_out)):
+                if artifact is not None:
+                    art_real = os.path.realpath(str(artifact))
+                    if _path_covered_by_roots(art_real, mounted_host_roots):
+                        raise ValueError(
+                            f"Host proxy {label} ({artifact}) must reside outside "
+                            "sandbox-mounted directories so evaluated code cannot read host logs."
+                        )
 
     require_orcd_host_for_tier(tier)
     if tier is DatasetTier.CREDENTIALED and profile.backend is SandboxBackend.SUBPROCESS:

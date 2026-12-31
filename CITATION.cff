@@ -3,10 +3,10 @@ message: "If you use McHarness (mcharness), its host interception proxy, or its 
 title: "McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation"
 abstract: >-
   Zero-dependency Python 3.10+ five-wall isolation, out-of-sandbox OpenAI-compatible
-  Unix-domain-socket interception, token-ID prompt-injection rendering, observer-stealth
-  scrubbing, and fail-closed clinical data-use-agreement provenance harness for reproducible
-  large language model and agent evaluation across Apptainer, Linux Bubblewrap, Docker, and
-  local workstations.
+  Unix-domain-socket interception, disjoint token-identifier rendering, evaluation-awareness
+  and silent-gaming observer-stealth scrubbing, and fail-closed clinical data-use-agreement
+  provenance harness for reproducible large language model and agent evaluation across
+  Apptainer, Linux Bubblewrap, Docker, and local workstations.
 type: software
 version: 0.1.0
 date-released: 2026-12-31
@@ -16,16 +16,29 @@ url: "https://criticaldata.github.io/mcharness/"
 keywords:
   - large language model evaluation
   - benchmark isolation
+  - evaluation awareness
+  - silent gaming
   - agent oversight
   - host interception proxy
   - clinical artificial intelligence governance
+  - reproducible research software
   - high-performance computing
   - Apptainer
   - Bubblewrap
+contact:
+  - family-names: Umeton
+    given-names: Renato
+    email: "renato.umeton@stjude.org"
+    affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
+  - family-names: Celi
+    given-names: "Leo Anthony"
+    email: "lceli@mit.edu"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health; Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center"
 authors:
   - family-names: Umeton
     given-names: Renato
-    affiliation: "Office of Data Science, St. Jude Children's Research Hospital"
+    email: "renato.umeton@stjude.org"
+    affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
   - family-names: "Cajas Ordóñez"
     given-names: "Sebastián Andrés"
     affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
@@ -43,13 +56,14 @@ authors:
     affiliation: "MIT Critical Data, Massachusetts Institute of Technology; University of Massachusetts Amherst"
   - family-names: "Ocampo Osorio"
     given-names: Felipe
-    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Fundación Valle del Lili"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Unidad de Inteligencia Artificial, Fundación Valle del Lili"
   - family-names: Lange
     given-names: Maximin
     affiliation: "King's College London"
   - family-names: Celi
     given-names: "Leo Anthony"
-    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Beth Israel Deaconess Medical Center"
+    email: "lceli@mit.edu"
+    affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health; Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center"
 preferred-citation:
   type: article
   title: >-
@@ -62,7 +76,8 @@ preferred-citation:
   authors:
     - family-names: Umeton
       given-names: Renato
-      affiliation: "Office of Data Science, St. Jude Children's Research Hospital"
+      email: "renato.umeton@stjude.org"
+      affiliation: "Office of Data Science, St. Jude Children's Research Hospital; MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health"
     - family-names: "Cajas Ordóñez"
       given-names: "Sebastián Andrés"
       affiliation: "MIT Critical Data, Massachusetts Institute of Technology"
@@ -80,10 +95,11 @@ preferred-citation:
       affiliation: "MIT Critical Data, Massachusetts Institute of Technology; University of Massachusetts Amherst"
     - family-names: "Ocampo Osorio"
       given-names: Felipe
-      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Fundación Valle del Lili"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Unidad de Inteligencia Artificial, Fundación Valle del Lili"
     - family-names: Lange
       given-names: Maximin
       affiliation: "King's College London"
     - family-names: Celi
       given-names: "Leo Anthony"
-      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Beth Israel Deaconess Medical Center"
+      email: "lceli@mit.edu"
+      affiliation: "MIT Critical Data, Massachusetts Institute of Technology; Harvard T.H. Chan School of Public Health; Division of Pulmonary, Critical Care and Sleep Medicine, Beth Israel Deaconess Medical Center"

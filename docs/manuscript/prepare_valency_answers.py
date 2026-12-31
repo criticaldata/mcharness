@@ -34,10 +34,10 @@ def build_answers(
     draft = questions_payload.get("draft", {})
 
     known_emails: dict[str, str] = {
+        _norm("Renato Umeton"): "renato.umeton@stjude.org",
         _norm("Sebastián Andrés Cajas Ordóñez"): "sebasmos@mit.edu",
         _norm("Sebastian Cajas"): "sebasmos@mit.edu",
-        _norm("Aldo Marzullo"): "marzullo.aldo24@gmail.com",
-        _norm("Maximin Lange"): "maximin.lange@kcl.ac.uk",
+        _norm("Leo Anthony Celi"): "lceli@mit.edu",
     }
     if extra_emails:
         for name, addr in extra_emails.items():
@@ -65,7 +65,11 @@ def build_answers(
             "given_names": "Renato",
             "family_name": "Umeton",
             "me": True,
-            "affiliations": [{"name": "St. Jude Children's Research Hospital", "country": "US"}],
+            "affiliations": [
+                {"name": "St. Jude Children's Research Hospital", "country": "US"},
+                {"name": "Massachusetts Institute of Technology", "country": "US"},
+                {"name": "Harvard T.H. Chan School of Public Health", "country": "US"},
+            ],
         },
         {
             "given_names": "Sebastián Andrés",
@@ -116,6 +120,7 @@ def build_answers(
             "family_name": "Celi",
             "affiliations": [
                 {"name": "Massachusetts Institute of Technology", "country": "US"},
+                {"name": "Harvard T.H. Chan School of Public Health", "country": "US"},
                 {"name": "Beth Israel Deaconess Medical Center", "country": "US"},
             ],
         },
@@ -127,8 +132,11 @@ def build_answers(
         full = f"{person['given_names']} {person['family_name']}".strip()
         rec = dict(person)
         if rec.get("me"):
-            if submitter_email:
-                rec["email"] = submitter_email
+            em = submitter_email or known_emails.get(_norm(full))
+            if em:
+                rec["email"] = em
+            else:
+                missing_names.append(full)
         else:
             em = known_emails.get(_norm(full))
             if em:
@@ -222,6 +230,8 @@ def build_answers(
             "Visualization",
             "Writing - original draft",
             "Writing - review and editing",
+            "Supervision",
+            "Project administration",
         ]
     )
     claude_roles = match_roles(["Software", "Validation", "Resources"])
@@ -304,9 +314,11 @@ def build_answers(
         "keywords": [
             "large language model evaluation",
             "benchmark isolation",
+            "evaluation awareness",
+            "silent gaming",
             "agent oversight",
             "host interception proxy",
-            "clinical AI governance",
+            "clinical artificial intelligence governance",
             "reproducible research software",
         ],
         "authors": authors_out,

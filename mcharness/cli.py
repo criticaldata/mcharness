@@ -13,6 +13,7 @@ from mcharness import __version__
 from mcharness.config import (
     DatasetTier,
     IsolationProfile,
+    MountSpec,
     NetworkPolicy,
     SandboxBackend,
     settings_fingerprint,
@@ -51,6 +52,25 @@ from mcharness.proxy import (
 )
 from mcharness.runner import run_command_isolated
 from mcharness.sandbox import backend_available, build_sandbox_command, run_isolation_probe
+
+
+def _parse_cli_mount(spec: str) -> MountSpec:
+    parts = spec.split(":")
+    if len(parts) == 2:
+        host_p, sand_p = parts
+        read_only = True
+    elif len(parts) == 3 and parts[2] in ("ro", "rw"):
+        host_p, sand_p = parts[0], parts[1]
+        read_only = parts[2] == "ro"
+    else:
+        raise ValueError(
+            f"Invalid --mount specification {spec!r}; expected HOST:SANDBOX[:ro|rw]"
+        )
+    if not host_p or not sand_p:
+        raise ValueError(
+            f"Invalid --mount specification {spec!r}; host and sandbox paths must be non-empty"
+        )
+    return MountSpec(host_path=host_p, sandbox_path=sand_p, read_only=read_only)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -172,6 +192,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_gen.add_argument("--hardware", default=None, choices=sorted(HARDWARE_FLEET))
     p_gen.add_argument(
         "--image", default=None, help="Container image path/tag if using containers."
+    )
+    p_gen.add_argument(
+        "--mount",
+        action="append",
+        default=[],
+        help="Additional bind mount HOST:SANDBOX[:ro|rw] (repeatable; defaults to :ro).",
     )
     p_gen.add_argument("--workdir", default=None)
     p_gen.add_argument("--timeout", type=int, default=300)
@@ -618,6 +644,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             backend=SandboxBackend(args.backend) if args.backend else None,
             hardware=args.hardware,
             container_image=args.image,
+            mounts=tuple(_parse_cli_mount(m) for m in args.mount),
             workdir=args.workdir,
             timeout=args.timeout,
             allow_remote_api=args.allow_remote_api,

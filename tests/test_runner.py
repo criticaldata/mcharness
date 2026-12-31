@@ -20,7 +20,7 @@ from mcharness import (
 )
 from mcharness.cli import main
 from mcharness.provenance import scan_export_file
-from mcharness.sandbox import SandboxExecResult, SandboxRunner
+from mcharness.sandbox import SandboxExecResult, SandboxRunner, backend_available
 
 
 def test_build_generic_profile_and_guards(laptop_host: None) -> None:
@@ -338,3 +338,136 @@ def test_resolve_bridge_python_for_backend(monkeypatch: pytest.MonkeyPatch) -> N
         MountSpec("/opt/py312", "/opt/py312", read_only=True),
         MountSpec("/custom-bin", "/custom-bin", read_only=True),
     )
+
+
+def test_cli_mount_parsing_and_proxy_overlap_guard(tmp_path: Path) -> None:
+    from mcharness.cli import _parse_cli_mount
+
+    m_ro = _parse_cli_mount("/host/a:/sand/a")
+    assert m_ro.host_path == "/host/a" and m_ro.sandbox_path == "/sand/a" and m_ro.read_only
+    m_rw = _parse_cli_mount("/host/b:/sand/b:rw")
+    assert m_rw.read_only is False
+    with pytest.raises(ValueError, match="Invalid --mount"):
+        _parse_cli_mount("missing-colon")
+    with pytest.raises(ValueError, match="Invalid --mount"):
+        _parse_cli_mount("/a:/b:badmode")
+    with pytest.raises(ValueError, match="non-empty"):
+        _parse_cli_mount(":/sand")
+
+    # Fail-closed guard when host proxy trace_out or cache_path overlaps mounted workdir.
+    proj_dir = tmp_path / "ext_proj"
+    proj_dir.mkdir()
+    with pytest.raises(ValueError, match="must reside outside sandbox-mounted directories"):
+        run_command_isolated(
+            ["python3", "-c", "pass"],
+            tier=DatasetTier.OPEN_ACCESS,
+            backend=SandboxBackend.BWRAP,
+            workdir=str(proj_dir),
+            with_proxy=True,
+            upstream_url="http://127.0.0.1:18000/v1",
+            trace_out=proj_dir / "traces.jsonl",
+        )
+
+
+@pytest.mark.skipif(not backend_available(SandboxBackend.BWRAP), reason="bwrap not installed")
+def test_live_bwrap_external_project_cli_run_with_unix_proxy(tmp_path: Path) -> None:
+    ext_proj = tmp_path / "external_project"
+    pkg_dir = ext_proj / "my_benchmark"
+    pkg_dir.mkdir(parents=True)
+    (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+    (pkg_dir / "eval.py").write_text(
+        "import argparse, json, socket, urllib.request\n"
+        "p = argparse.ArgumentParser()\n"
+        "p.add_argument('--base-url', required=True)\n"
+        "args = p.parse_args()\n"
+        "# Confirm external network namespace is isolated inside bwrap\n"
+        "net_blocked = False\n"
+        "try:\n"
+        "    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n"
+        "    s.connect(('1.1.1.1', 53))\n"
+        "except OSError:\n"
+        "    net_blocked = True\n"
+        "assert net_blocked, 'expected --unshare-net inside bwrap'\n"
+        "msgs = [{'role': 'user', 'content': 'hi'}]\n"
+        "req = urllib.request.Request(\n"
+        "    args.base_url + '/chat/completions',\n"
+        "    data=json.dumps({'model': 'demo-m', 'messages': msgs}).encode(),\n"
+        "    headers={'Content-Type': 'application/json'},\n"
+        ")\n"
+        "resp = json.loads(urllib.request.urlopen(req, timeout=5).read())\n"
+        "assert resp['choices'][0]['message']['content'] == 'bwrap-proxied-ok'\n",
+        encoding="utf-8",
+    )
+
+    class _UpstreamStub(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: object) -> None:  # pragma: no cover
+            return
+
+        def do_POST(self) -> None:  # noqa: N802
+            n = int(self.headers.get("Content-Length", "0"))
+            _ = self.rfile.read(n)
+            payload = json.dumps(
+                {
+                    "id": "cmpl-bwrap",
+                    "object": "chat.completion",
+                    "model": "demo-m",
+                    "choices": [{"message": {"role": "assistant", "content": "bwrap-proxied-ok"}}],
+                }
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    host_work = tmp_path / "host_work"
+    host_work.mkdir()
+    extra_ro = tmp_path / "extra_ro"
+    extra_ro.mkdir()
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _UpstreamStub)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+    th.start()
+    try:
+        rc = main(
+            [
+                "run",
+                "--name",
+                "ext-bench-v1",
+                "--tier",
+                "open_access",
+                "--backend",
+                "bwrap",
+                "--workdir",
+                str(ext_proj),
+                "--mount",
+                f"{extra_ro}:{extra_ro}:ro",
+                "--with-proxy",
+                "--upstream",
+                f"http://127.0.0.1:{port}/v1",
+                "--cache",
+                str(host_work / "cache.jsonl"),
+                "--cache-tag",
+                "qwen25-14b-awq-rev1",
+                "--trace-out",
+                str(host_work / "traces.jsonl"),
+                "--meta-out",
+                str(host_work / "run_meta.json"),
+                "--",
+                "python3",
+                "-m",
+                "my_benchmark.eval",
+                "--base-url",
+                "{proxy_url}",
+            ]
+        )
+        assert rc == 0
+        assert (host_work / "cache.jsonl").is_file()
+        assert (host_work / "traces.jsonl").is_file()
+        assert (host_work / "run_meta.json").is_file()
+        assert scan_export_file(host_work / "traces.jsonl") == []
+        assert scan_export_file(host_work / "run_meta.json") == []
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        th.join(timeout=2.0)

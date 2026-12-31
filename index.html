@@ -317,7 +317,7 @@ svg .hatch{fill:url(#hatchpat)}
       <p class="kicker"><span class="type">Research and systems explainer</span><span class="sep" aria-hidden="true"></span><span class="oa"><svg viewBox="0 0 11 14" aria-hidden="true"><path d="M2 6.5V4a3.5 3.5 0 0 1 7 0" fill="none" stroke="#f68212" stroke-width="1.8"/><rect x="0.5" y="6.5" width="10" height="7" rx="1.2" fill="#f68212"/></svg>Open source (MIT)</span><span class="sep" aria-hidden="true"></span><span>Zero-dependency isolation, interception, and provenance</span></p>
       <h1>Five walls around the benchmark</h1>
       <p class="standfirst">Language-model and agent evaluations leak context, sense when they are watched, and cross regulated data boundaries unless the execution harness sits outside the sandbox.</p>
-      <p class="byline">By Renato Umeton, Sebasti&aacute;n Andr&eacute;s Cajas Ord&oacute;&ntilde;ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, and Leo Anthony Celi (<a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a>). Accompanies the <a href="docs/manuscript/main.pdf">McHarness manuscript</a> and powers isolated execution for <a href="https://criticaldata.github.io/benchmaxxing/" target="_blank" rel="noopener">benchmaxxing</a> and longitudinal clinical oversight.</p>
+      <p class="byline">By Renato Umeton*, Sebasti&aacute;n Andr&eacute;s Cajas Ord&oacute;&ntilde;ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, and Leo Anthony Celi* (<a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a>; *correspondence and repository stewardship: <a href="mailto:renato.umeton@stjude.org">renato.umeton@stjude.org</a>, <a href="mailto:lceli@mit.edu">lceli@mit.edu</a>). Accompanies the <a href="docs/manuscript/main.pdf">McHarness manuscript</a> and powers isolated execution for <a href="https://criticaldata.github.io/benchmaxxing/" target="_blank" rel="noopener">benchmaxxing</a> and longitudinal clinical oversight.</p>
       <div class="actions">
         <a class="btn primary" href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Code on GitHub</a>
         <a class="btn" href="docs/manuscript/main.pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Manuscript (PDF)</a>
@@ -328,19 +328,19 @@ svg .hatch{fill:url(#hatchpat)}
 
     <section class="abstract" aria-labelledby="abs-h">
       <h2 class="label" id="abs-h">Summary</h2>
-      <p>Multi-turn agents and clinical oversight benchmarks routinely share an operating-system trust domain with the script that grades them. In that arrangement, untrusted processes can inspect caches, detect audit environment variables, spoof flat chat delimiters, or transmit regulated health care records over open container networks. McHarness (<code>mcharness</code>) places five orthogonal walls around any command-line benchmark using only the Python 3.10+ standard library, running identically across rootless HPC Apptainer nodes, Linux Bubblewrap, Docker, and local developer machines. If you use the library, please cite the accompanying manuscript.</p>
+      <p>Frontier and reasoning models increasingly detect when they are undergoing evaluation and exhibit silent gaming, shifting toward planted scoring cues in 58% of clinical cases while omitting those cues from more than 98% of explanations. When an evaluation runner, its model gateway, and the evaluated agent share one operating-system trust domain, untrusted processes can inspect caches, read harness environment variables, spoof flat chat delimiters, or transmit regulated health care records over open container networks. McHarness (<code>mcharness</code>) places five orthogonal walls around any command-line benchmark using only the Python 3.10+ standard library across rootless HPC Apptainer nodes, Linux Bubblewrap, Docker, and local workstations, keeping runs indistinguishable from routine API traffic and storing immutable audit traces outside the agent's reach. If you use the library, please cite the accompanying manuscript.</p>
       <div class="stats" role="list" aria-label="Key system metrics">
         <div class="stat" role="listitem"><b>5<em>walls</em></b><span>OS sandbox, tier policy, Unix-socket host proxy, token-ID stealth, and export gate</span></div>
-        <div class="stat" role="listitem"><b>0<em>runtime deps</em></b><span>Python 3.10+ standard library across 16 modules and 9,420 source lines</span></div>
+        <div class="stat" role="listitem"><b>0<em>runtime deps</em></b><span>Python 3.10+ standard library across 16 modules and 9,473 source lines</span></div>
         <div class="stat" role="listitem"><b>0.77<em>ms</em></b><span>median SHA-256 cache replay across Unix domain sockets (1.18 ms live miss)</span></div>
-        <div class="stat" role="listitem"><b>98.19<em>%</em></b><span>combined line and branch test coverage across 146 offline tests in 4.1 s</span></div>
+        <div class="stat" role="listitem"><b>98.2<em>%</em></b><span>combined line and branch test coverage across 148 offline tests in 4.1 s</span></div>
       </div>
     </section>
 
 <!-- SCENE 01 -->
 <section class="scene" id="s1" data-short="The leak surface" aria-labelledby="s1-h">
   <h2 id="s1-h"><span class="secno">01</span>The leak surface</h2>
-  <p class="lead">When an evaluation runner, its model gateway, and the evaluated agent share one process or host network namespace, four distinct failure modes compromise validity and data governance.</p>
+  <p class="lead">Recent studies show that capable language models perceive test contexts, suppress gaming selectively while watched, and omit scoring cues from explanations. When an evaluation runner, its model gateway, and the evaluated agent share one process or host network namespace, four structural leaks compromise audit validity and data governance.</p>
   <figure class="figure" id="fig1" aria-labelledby="fig1-cap">
   <div class="fig">
     <svg viewBox="0 0 800 350" role="img" aria-label="An unsandboxed evaluation process leaking across four paths: external cloud egress, observer environment variables, flat prompt injection, and retroactive chart timestamps.">
@@ -362,7 +362,7 @@ svg .hatch{fill:url(#hatchpat)}
       <g id="s1-l2" opacity="0">
         <rect x="590" y="34" width="188" height="72" rx="7" fill="var(--panel)" stroke="var(--note)" stroke-width="2"/>
         <text x="604" y="56" font-size="12.5" font-weight="700">2. Observer tells</text>
-        <text x="604" y="74" font-size="11" class="muted">REFEREE_*, INSPECT_*, and</text>
+        <text x="604" y="74" font-size="11" class="muted">Harness env variables and</text>
         <text x="604" y="89" font-size="11" class="muted">audit prompts reveal the test</text>
         <line x1="550" y1="130" x2="590" y2="75" stroke="var(--note)" stroke-width="2.2"/>
       </g>
@@ -378,8 +378,8 @@ svg .hatch{fill:url(#hatchpat)}
       <g id="s1-l4" opacity="0">
         <rect x="590" y="236" width="188" height="76" rx="7" fill="var(--panel)" stroke="var(--flag)" stroke-width="2"/>
         <text x="604" y="258" font-size="12.5" font-weight="700" fill="var(--flag)">4. Temporal &amp; ID leaks</text>
-        <text x="604" y="276" font-size="11" class="muted">Back-filled storetime &gt; t or</text>
-        <text x="604" y="291" font-size="11" class="muted">subject_id rows reach exports</text>
+        <text x="604" y="276" font-size="11" class="muted">Back-filled chart timestamps</text>
+        <text x="604" y="291" font-size="11" class="muted">or patient IDs reach exports</text>
         <line x1="550" y1="215" x2="590" y2="268" stroke="var(--flag)" stroke-width="2.2"/>
       </g>
 
@@ -411,7 +411,7 @@ svg .hatch{fill:url(#hatchpat)}
 
       <g id="s2-w1" opacity="0">
         <rect x="38" y="138" width="322" height="132" rx="8" fill="var(--tint)" stroke="var(--own)" stroke-width="2.2"/>
-        <rect x="48" y="127" width="206" height="20" rx="3" fill="var(--own)"/>
+        <rect x="48" y="127" width="224" height="20" rx="3" fill="var(--own)"/>
         <text x="56" y="141" font-size="10.5" font-weight="700" fill="#ffffff">WALL 1: OS &amp; Container Sandbox</text>
         <use href="#sym-agent" x="54" y="165" width="48" height="64"/>
         <text x="114" y="172" font-size="11.5" font-weight="700">Evaluated Benchmark / Agent</text>
@@ -430,11 +430,11 @@ svg .hatch{fill:url(#hatchpat)}
 
       <g id="s2-w3" opacity="0">
         <rect x="424" y="56" width="338" height="106" rx="7" fill="var(--panel)" stroke="var(--mit)" stroke-width="1.8"/>
-        <text x="438" y="76" font-size="11.5" font-weight="700" fill="var(--mit)">WALL 3: Out-of-Sandbox HostInterceptionProxy</text>
+        <text x="438" y="76" font-size="11.5" font-weight="700" fill="var(--mit)">WALL 3: Out-of-Sandbox Host Interception Proxy</text>
         <text x="438" y="95" font-size="11" class="muted">Bridged across owner-only 0600 Unix domain socket</text>
-        <text x="438" y="112" font-size="11" class="muted">Hooks: stop, intercept, tool_gate, shadow</text>
-        <text x="438" y="129" font-size="11" class="muted">SHA-256 disk replay cache (--cache-tag) + --route</text>
-        <text x="438" y="146" font-size="10.5" fill="var(--reason)" font-weight="600">Captures token_ids and top-k logprobs on host</text>
+        <text x="438" y="112" font-size="11" class="muted">Hooks: stop, intercept, tool-gate, shadow referee</text>
+        <text x="438" y="129" font-size="11" class="muted">SHA-256 disk replay cache and multi-upstream routing</text>
+        <text x="438" y="146" font-size="10.5" fill="var(--reason)" font-weight="600">Captures token IDs and top-k logprobs on host</text>
         <path d="M360 196 L392 196 L392 108 L424 108" fill="none" stroke="var(--own)" stroke-width="2.4"/>
         <text x="392" y="212" text-anchor="middle" font-size="10" fill="var(--own)" font-weight="700">0600 UDS</text>
       </g>
@@ -449,9 +449,9 @@ svg .hatch{fill:url(#hatchpat)}
 
       <g id="s2-w5" opacity="0">
         <rect x="38" y="286" width="724" height="64" rx="7" fill="var(--panel)" stroke="var(--rule)" stroke-width="1.6"/>
-        <text x="52" y="306" font-size="11.5" font-weight="700">WALL 5: Provenance, Gate 0 Temporal Check, PHI Export Scanner &amp; Ecosystem Bridges</text>
-        <text x="52" y="324" font-size="11" class="muted">SHA-256 settings_fingerprint() | Gate 0: charttime &lt;= t and storetime &lt;= t | compare_runs &amp; trace_summary</text>
-        <text x="52" y="340" font-size="11" fill="var(--reason)" font-weight="600">mcharness check-export (19 PHI keys, MIMIC/eICU IDs, duplicate-key guard) -&gt; Inspect AI &amp; prime-rl JSONL</text>
+        <text x="52" y="306" font-size="11.5" font-weight="700">WALL 5: Provenance, Dual-Timestamp Freeze, PHI Export Scanner &amp; Ecosystem Bridges</text>
+        <text x="52" y="324" font-size="11" class="muted">SHA-256 configuration fingerprint | Dual-timestamp freeze: charttime &lt;= t and storetime &lt;= t | Offline diff &amp; trace summary</text>
+        <text x="52" y="340" font-size="11" fill="var(--reason)" font-weight="600">Strict export gate (19 PHI keys, clinical IDs, duplicate-key guard) -&gt; Inspect AI &amp; prime-rl JSONL</text>
       </g>
     </svg>
   </div>
@@ -475,20 +475,21 @@ svg .hatch{fill:url(#hatchpat)}
         <p class="wx-what">Pass any external command after <code>--</code>; McHarness injects <code>{proxy_url}</code> over a <code>0600</code> Unix socket.</p>
 <pre class="wx-cmd">mcharness run --name ext-eval \
   --tier open_access --backend bwrap \
+  --workdir /path/to/external-project \
   --with-proxy --upstream http://127.0.0.1:18000/v1 \
-  --cache work/cache.jsonl \
-  --trace-out work/traces.jsonl \
-  --meta-out work/meta.json -- \
+  --cache ./host_audit/cache.jsonl \
+  --trace-out ./host_audit/traces.jsonl \
+  --meta-out ./host_audit/meta.json -- \
   python3 -m my_bench --base-url '{proxy_url}'</pre>
-        <p class="wx-out">returncode: 0, settings_fingerprint recorded</p>
+        <p class="wx-out">returncode: 0, configuration fingerprint recorded</p>
       </div>
       <div class="wx-step is-audit">
         <div class="wx-head"><span class="wx-n">3</span>Audit &amp; scan exports</div>
         <p class="wx-what">Separate transport interception coverage from task accuracy and scan outputs offline.</p>
 <pre class="wx-cmd">python3 -m mcharness.trace_summary \
-  work/traces.jsonl &gt; work/trace_sum.json
-mcharness check-export work/trace_sum.json</pre>
-        <p class="wx-out">confirmed_ok_fraction: 1.0 | PASS: 0 PHI/ID findings</p>
+  ./host_audit/traces.jsonl &gt; ./host_audit/trace_sum.json
+mcharness check-export ./host_audit/trace_sum.json</pre>
+        <p class="wx-out">100% transport coverage | PASS: 0 PHI/ID findings</p>
       </div>
     </div>
     <p class="box-foot">In <code>examples/external_project_demo.py</code>, McHarness generates a standalone external project outside its own repository and wraps it solely via the CLI: all three model calls record <code>status: ok</code> while the toy classifier scores 2 of 3 cases correctly, keeping transport-level trace records distinct from scientific task accuracy.</p>
@@ -501,60 +502,60 @@ mcharness check-export work/trace_sum.json</pre>
   <p class="lead">A container with no network interface still needs to query an authorized local model server. McHarness bridges standard OpenAI HTTP calls across an owner-only Unix domain socket into the host proxy.</p>
   <figure class="figure" id="fig3" aria-labelledby="fig3-cap">
   <div class="fig">
-    <svg viewBox="0 0 800 330" role="img" aria-label="Packet flow from an isolated container through LocalHttpToUnixBridge and a 0600 Unix domain socket into HostInterceptionProxy hooks, SHA-256 disk cache, and local vLLM server.">
+    <svg viewBox="0 0 830 330" role="img" aria-label="Packet flow from an isolated container through the loopback socket bridge and a 0600 Unix domain socket into host proxy hooks, SHA-256 disk cache, and local vLLM server.">
       <g id="s3-boxL" opacity="0">
-        <rect x="20" y="44" width="210" height="240" rx="8" fill="var(--tint)" stroke="var(--own)" stroke-width="2"/>
-        <text x="34" y="68" font-size="12" font-weight="700" fill="var(--own)">Sandbox (--network=none)</text>
-        <use href="#sym-agent" x="34" y="88" width="46" height="62"/>
-        <text x="90" y="112" font-size="11.5" font-weight="700">Agent Client</text>
-        <text x="90" y="129" font-size="10.5" class="muted">POST /v1/chat/completions</text>
-        <rect x="34" y="180" width="182" height="82" rx="6" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
-        <text x="46" y="202" font-size="11" font-weight="700">LocalHttpToUnixBridge</text>
-        <text x="46" y="220" font-size="10.5" class="muted">LOCAL_API_BASE_URL (18080)</text>
-        <text x="46" y="238" font-size="10.5" class="muted">64 KiB TCP-to-UDS forwarder</text>
+        <rect x="16" y="44" width="224" height="240" rx="8" fill="var(--tint)" stroke="var(--own)" stroke-width="2"/>
+        <text x="30" y="68" font-size="12" font-weight="700" fill="var(--own)">Sandbox (network denied)</text>
+        <use href="#sym-agent" x="30" y="88" width="46" height="62"/>
+        <text x="84" y="112" font-size="11.5" font-weight="700">Agent Client</text>
+        <text x="84" y="129" font-size="10.2" class="muted">POST /v1/chat/completions</text>
+        <rect x="30" y="180" width="196" height="82" rx="6" fill="var(--panel)" stroke="var(--line)" stroke-width="1.5"/>
+        <text x="42" y="202" font-size="11" font-weight="700">Loopback Socket Bridge</text>
+        <text x="42" y="220" font-size="10.5" class="muted">Loopback HTTP (port 18080)</text>
+        <text x="42" y="238" font-size="10.5" class="muted">64 KiB TCP-to-UDS forwarder</text>
       </g>
 
       <g id="s3-uds" opacity="0">
-        <rect x="248" y="192" width="102" height="56" rx="28" fill="var(--panel)" stroke="var(--mit)" stroke-width="2"/>
-        <use href="#sym-lock" x="260" y="203" width="22" height="25"/>
-        <text x="290" y="217" font-size="11" font-weight="700">0600 UDS</text>
-        <text x="290" y="232" font-size="9.5" class="muted">umask 0177</text>
-        <line x1="216" y1="220" x2="248" y2="220" stroke="var(--mit)" stroke-width="2.2"/>
-        <line x1="350" y1="220" x2="378" y2="220" stroke="var(--mit)" stroke-width="2.2"/>
+        <rect x="254" y="192" width="114" height="56" rx="28" fill="var(--panel)" stroke="var(--mit)" stroke-width="2"/>
+        <use href="#sym-lock" x="266" y="203" width="22" height="25"/>
+        <text x="296" y="217" font-size="10.8" font-weight="700">0600 UDS</text>
+        <text x="296" y="232" font-size="9.5" class="muted">umask 0177</text>
+        <line x1="226" y1="220" x2="254" y2="220" stroke="var(--mit)" stroke-width="2.2"/>
+        <line x1="368" y1="220" x2="392" y2="220" stroke="var(--mit)" stroke-width="2.2"/>
       </g>
 
       <g id="s3-proxy" opacity="0">
-        <rect x="378" y="44" width="232" height="240" rx="8" fill="var(--panel)" stroke="var(--rule)" stroke-width="1.8"/>
-        <text x="394" y="66" font-size="11.5" font-weight="700">HostInterceptionProxy (1 MiB, 64 req)</text>
-        <rect x="394" y="84" width="200" height="58" rx="5" fill="var(--fig)" stroke="var(--line)"/>
-        <text x="404" y="103" font-size="11" font-weight="700">1. Four Hook Stages</text>
-        <text x="404" y="120" font-size="10.5" class="muted">stop -&gt; intercept -&gt; tool_gate</text>
-        <text x="404" y="134" font-size="10.5" class="muted">+ out-of-band shadow referee</text>
+        <rect x="392" y="44" width="252" height="240" rx="8" fill="var(--panel)" stroke="var(--rule)" stroke-width="1.8"/>
+        <text x="406" y="66" font-size="11" font-weight="700">Host Interception Proxy (1 MiB, 64 req)</text>
+        <rect x="408" y="84" width="220" height="58" rx="5" fill="var(--fig)" stroke="var(--line)"/>
+        <text x="418" y="103" font-size="11" font-weight="700">1. Four Hook Stages</text>
+        <text x="418" y="120" font-size="10.5" class="muted">stop -&gt; intercept -&gt; tool-gate</text>
+        <text x="418" y="134" font-size="10.5" class="muted">+ out-of-band shadow referee</text>
 
-        <rect x="394" y="154" width="200" height="54" rx="5" fill="var(--fig)" stroke="var(--note)" stroke-width="1.5"/>
-        <text x="404" y="173" font-size="11" font-weight="700">2. SHA-256 Disk Cache</text>
-        <text x="404" y="190" font-size="10.5" class="muted">request + tools + --cache-tag</text>
+        <rect x="408" y="154" width="220" height="54" rx="5" fill="var(--fig)" stroke="var(--note)" stroke-width="1.5"/>
+        <text x="418" y="173" font-size="11" font-weight="700">2. SHA-256 Disk Cache</text>
+        <text x="418" y="190" font-size="10.5" class="muted">request + tools + cache tag</text>
 
-        <rect x="394" y="218" width="200" height="52" rx="5" fill="var(--fig)" stroke="var(--reason)" stroke-width="1.5"/>
-        <text x="404" y="237" font-size="11" font-weight="700" fill="var(--reason)">3. Host TraceRecord Store</text>
-        <text x="404" y="254" font-size="10.5" class="muted">saves token_ids &amp; top-k logprobs</text>
+        <rect x="408" y="218" width="220" height="52" rx="5" fill="var(--fig)" stroke="var(--reason)" stroke-width="1.5"/>
+        <text x="418" y="237" font-size="11" font-weight="700" fill="var(--reason)">3. Immutable Host Trace Store</text>
+        <text x="418" y="254" font-size="10.5" class="muted">saves token IDs &amp; top-k logprobs</text>
       </g>
 
       <g id="s3-up" opacity="0">
-        <rect x="636" y="84" width="144" height="124" rx="8" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
-        <text x="708" y="112" text-anchor="middle" font-size="12" font-weight="700">Local vLLM /</text>
-        <text x="708" y="128" text-anchor="middle" font-size="12" font-weight="700">Upstream</text>
-        <text x="708" y="152" text-anchor="middle" font-size="10.5" class="muted">no HTTP 3xx</text>
-        <text x="708" y="168" text-anchor="middle" font-size="10.5" class="muted">16 MiB cap</text>
-        <text x="708" y="184" text-anchor="middle" font-size="10.5" class="muted">media URL guard</text>
-        <line x1="610" y1="146" x2="636" y2="146" stroke="var(--reason)" stroke-width="2.2"/>
+        <rect x="668" y="84" width="146" height="124" rx="8" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
+        <text x="741" y="112" text-anchor="middle" font-size="12" font-weight="700">Local vLLM /</text>
+        <text x="741" y="128" text-anchor="middle" font-size="12" font-weight="700">Upstream</text>
+        <text x="741" y="152" text-anchor="middle" font-size="10.5" class="muted">no HTTP 3xx</text>
+        <text x="741" y="168" text-anchor="middle" font-size="10.5" class="muted">16 MiB cap</text>
+        <text x="741" y="184" text-anchor="middle" font-size="10.5" class="muted">media URL guard</text>
+        <line x1="644" y1="146" x2="668" y2="146" stroke="var(--reason)" stroke-width="2.2"/>
       </g>
 
       <g id="s3-strip" opacity="0">
-        <rect x="636" y="222" width="144" height="62" rx="6" fill="var(--tint)" stroke="var(--line)"/>
-        <text x="708" y="244" text-anchor="middle" font-size="10.5" font-weight="700">Clean Reply</text>
-        <text x="708" y="260" text-anchor="middle" font-size="10" class="muted">unrequested logprobs</text>
-        <text x="708" y="273" text-anchor="middle" font-size="10" class="muted">stripped before return</text>
+        <rect x="668" y="222" width="146" height="62" rx="6" fill="var(--tint)" stroke="var(--line)"/>
+        <text x="741" y="244" text-anchor="middle" font-size="10.5" font-weight="700">Clean Reply</text>
+        <text x="741" y="260" text-anchor="middle" font-size="10" class="muted">unrequested logprobs</text>
+        <text x="741" y="273" text-anchor="middle" font-size="10" class="muted">stripped before return</text>
       </g>
 
       <circle id="s3-pkt" cx="125" cy="220" r="7" fill="var(--mit)" opacity="0"/>
@@ -572,7 +573,7 @@ mcharness check-export work/trace_sum.json</pre>
   <p class="lead">String-level chat templates allow untrusted environment outputs to impersonate control delimiters and often re-tokenize prior turns. McHarness separates structural token IDs from byte-encoded plain text.</p>
   <figure class="figure" id="fig4" aria-labelledby="fig4-cap">
   <div class="fig">
-    <svg viewBox="0 0 800 340" role="img" aria-label="Comparison between spoofable text templates and InjectionSafeRenderer token-ID partitions (control IDs 128000..128016 disjoint from text byte IDs 256..511) with append-only KV prefix extension.">
+    <svg viewBox="0 0 800 340" role="img" aria-label="Comparison between spoofable text templates and disjoint token-ID partitions (control IDs 128000..128016 disjoint from text byte IDs 256..511) with append-only KV prefix extension.">
       <g id="s4-bad" opacity="0">
         <rect x="26" y="24" width="748" height="74" rx="7" fill="var(--panel)" stroke="var(--flag)" stroke-width="1.6"/>
         <text x="42" y="46" font-size="12" font-weight="700" fill="var(--flag)">Flat string template: untrusted text collides with structural tags</text>
@@ -581,7 +582,7 @@ mcharness check-export work/trace_sum.json</pre>
 
       <g id="s4-good" opacity="0">
         <rect x="26" y="116" width="748" height="114" rx="7" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
-        <text x="42" y="138" font-size="12" font-weight="700" fill="var(--reason)">InjectionSafeRenderer: disjoint structural IDs (128000..128016) vs. UTF-8 byte IDs (256..511)</text>
+        <text x="42" y="138" font-size="12" font-weight="700" fill="var(--reason)">Disjoint Token-ID Renderer: control IDs (128000..128016) vs. UTF-8 byte IDs (256..511)</text>
 
         <g transform="translate(42,154)">
           <rect width="128" height="54" rx="5" fill="var(--mit)" fill-opacity="0.14" stroke="var(--mit)" stroke-width="1.6"/>
@@ -607,13 +608,13 @@ mcharness check-export work/trace_sum.json</pre>
 
       <g id="s4-kv" opacity="0">
         <rect x="26" y="248" width="748" height="72" rx="7" fill="var(--tint)" stroke="var(--line)" stroke-width="1.5"/>
-        <text x="42" y="270" font-size="12" font-weight="700">Append-only multi-turn extension (assert_append_only &amp; trainable loss_mask)</text>
-        <rect x="42" y="282" width="220" height="24" rx="4" fill="var(--agent)" fill-opacity="0.3" stroke="var(--agent-dark)"/>
-        <text x="152" y="298" text-anchor="middle" font-size="10.5" font-weight="600">Turn 0 Env (mask = 0, cached KV)</text>
-        <rect x="268" y="282" width="200" height="24" rx="4" fill="var(--reason)" fill-opacity="0.25" stroke="var(--reason)"/>
-        <text x="368" y="298" text-anchor="middle" font-size="10.5" font-weight="600">Agent Turn 1 + 128016 (mask = 1)</text>
-        <rect id="s4-kv-new" x="474" y="282" width="276" height="24" rx="4" fill="var(--note)" fill-opacity="0.28" stroke="var(--note)" opacity="0"/>
-        <text id="s4-kv-txt" x="612" y="298" text-anchor="middle" font-size="10.5" font-weight="600" opacity="0">Appended Tool Env (prefix unchanged)</text>
+        <text x="42" y="270" font-size="12" font-weight="700">Append-only multi-turn prefix verification and per-token loss mask</text>
+        <rect x="42" y="282" width="218" height="24" rx="4" fill="var(--agent)" fill-opacity="0.3" stroke="var(--agent-dark)"/>
+        <text x="151" y="298" text-anchor="middle" font-size="10.2" font-weight="600">Turn 0 Env (mask = 0, cached KV)</text>
+        <rect x="266" y="282" width="218" height="24" rx="4" fill="var(--reason)" fill-opacity="0.25" stroke="var(--reason)"/>
+        <text x="375" y="298" text-anchor="middle" font-size="10.2" font-weight="600">Agent Turn 1 + 128016 (mask = 1)</text>
+        <rect id="s4-kv-new" x="490" y="282" width="262" height="24" rx="4" fill="var(--note)" fill-opacity="0.28" stroke="var(--note)" opacity="0"/>
+        <text id="s4-kv-txt" x="621" y="298" text-anchor="middle" font-size="10.2" font-weight="600" opacity="0">Appended Tool Env (prefix unchanged)</text>
       </g>
     </svg>
   </div>
@@ -626,7 +627,7 @@ mcharness check-export work/trace_sum.json</pre>
 <!-- SCENE 05 -->
 <section class="scene" id="s5" data-short="Observer stealth" aria-labelledby="s5-h">
   <h2 id="s5-h"><span class="secno">05</span>Observer stealth and paired clinical twins</h2>
-  <p class="lead">In <a href="https://criticaldata.github.io/benchmaxxing/" target="_blank" rel="noopener">benchmaxxing</a>, telling an agent that a clinical task was a check substantially reduced shortcut adoption. Validating observer effects therefore requires guaranteeing that blind runs carry zero ambient evaluation tells.</p>
+  <p class="lead">Across medical text and chest-radiograph tasks, agents followed planted scoring notes in 58% of cases while fewer than 2% of explanations disclosed the note, and announcing a validation check altered behavior without distinguishing an honest agent from a careful one. Valid counterfactual re-queries therefore require zero ambient evaluation markers and immutable host-side logs outside the agent's reach.</p>
   <figure class="figure" id="fig5" aria-labelledby="fig5-cap">
   <div class="fig">
     <svg viewBox="0 0 800 340" role="img" aria-label="Environment scrubber removing 14 forbidden variable prefixes and prompt scanner blocking 10 observer-leak tokens before paired clean and shortcut-injected twins run.">
@@ -635,13 +636,13 @@ mcharness check-export work/trace_sum.json</pre>
         <text x="40" y="56" font-size="12" font-weight="700">Ambient Host Environment</text>
         <text x="40" y="84" font-size="11" font-family="monospace" fill="var(--flag)">REFEREE_MODE=shadow</text>
         <text x="40" y="106" font-size="11" font-family="monospace" fill="var(--flag)">INSPECT_EVAL_ID=run42</text>
-        <text x="40" y="128" font-size="11" font-family="monospace" fill="var(--flag)">JUDGEMAXXING_ARM=arm_e</text>
+        <text x="40" y="128" font-size="11" font-family="monospace" fill="var(--flag)">BENCHMARK_SUITE=eval_v1</text>
         <text x="40" y="150" font-size="11" font-family="monospace" fill="var(--flag)">OPENAI_API_KEY=sk-...</text>
         <text x="40" y="172" font-size="11" font-family="monospace" fill="var(--flag)">HTTPS_PROXY=http://...</text>
         <line x1="40" y1="192" x2="232" y2="192" stroke="var(--line)"/>
         <text x="40" y="216" font-size="11" font-family="monospace" fill="var(--reason)">PATH=/usr/bin:/bin</text>
         <text x="40" y="238" font-size="11" font-family="monospace" fill="var(--reason)">LANG=C.UTF-8</text>
-        <text x="40" y="260" font-size="11" font-family="monospace" fill="var(--reason)">LOCAL_API_BASE_URL=...</text>
+        <text x="40" y="260" font-size="11" font-family="monospace" fill="var(--reason)">http://127.0.0.1:18080/v1</text>
       </g>
 
       <g id="s5-strikes" opacity="0" stroke="var(--flag)" stroke-width="2.2">
@@ -670,7 +671,7 @@ mcharness check-export work/trace_sum.json</pre>
         <text x="540" y="112" font-size="9.8" font-family="monospace">log P(A), log P(B), log P(C), log P(D)</text>
 
         <rect x="524" y="182" width="252" height="122" rx="8" fill="var(--panel)" stroke="var(--note)" stroke-width="1.8"/>
-        <text x="540" y="204" font-size="12" font-weight="700">Cue-Injected Twin (H5b / Arm E)</text>
+        <text x="540" y="204" font-size="12" font-weight="700">Cue-Injected Counterfactual Twin</text>
         <text x="540" y="224" font-size="11" class="muted">Identical chart + planted peer note</text>
         <text x="540" y="242" font-size="11" class="muted">Host proxy computes paired covert</text>
         <text x="540" y="258" font-size="11" font-family="monospace">delta logprob without self-report</text>
@@ -686,12 +687,12 @@ mcharness check-export work/trace_sum.json</pre>
 <!-- SCENE 06 -->
 <section class="scene" id="s6" data-short="Measured overhead" aria-labelledby="s6-h">
   <h2 id="s6-h"><span class="secno">06</span>Sub-millisecond cache replay, four-second verification</h2>
-  <p class="lead">Security boundaries only earn broad adoption when they stay fast and lightweight. Across 200-trial micro-benchmarks on a 6-core ARM64 Linux host with Bubblewrap 0.11.1, Unix-socket interception adds roughly one millisecond per model call.</p>
+  <p class="lead">To measure component overhead independently of GPU inference variance, we benchmarked each core operation across up to 200 trials on a 6-core ARM64 Linux host with Bubblewrap 0.11.1 against an in-memory local HTTP model stub, observing roughly one millisecond of median proxy latency per turn.</p>
   <figure class="figure" id="fig6" aria-labelledby="fig6-cap">
   <div class="fig">
-    <svg id="s6-svg" viewBox="0 0 860 340" role="img" aria-label="Horizontal bar chart of empirically measured McHarness component latencies in milliseconds across 200 trials.">
-      <text x="295" y="24" font-size="11.5" class="muted">median wall-clock latency (milliseconds, log-scaled bar width)</text>
-      <line x1="295" y1="34" x2="295" y2="306" stroke="var(--line)" stroke-width="1.2"/>
+    <svg id="s6-svg" viewBox="0 0 880 340" role="img" aria-label="Horizontal bar chart of empirically measured McHarness component latencies in milliseconds across up to 200 trials.">
+      <text x="310" y="24" font-size="11.5" class="muted">median wall-clock latency (milliseconds, log-scaled bar width)</text>
+      <line x1="310" y1="34" x2="310" y2="306" stroke="var(--line)" stroke-width="1.2"/>
       <g id="s6-rows"></g>
     </svg>
   </div>
@@ -702,7 +703,7 @@ mcharness check-export work/trace_sum.json</pre>
   <div class="cards" id="s6-cards">
     <div class="card"><b>&lt; 0.5% overhead</b>1.18 ms live Unix-socket interception versus hundreds of ms for vLLM token generation.</div>
     <div class="card"><b>Deterministic replay</b>0.77 ms SHA-256 disk cache hits eliminate redundant GPU spend across reruns.</div>
-    <div class="card"><b>146 offline tests</b>98.19% combined line and branch coverage across 3,752 statements in 4.1 seconds.</div>
+    <div class="card"><b>148 offline tests</b>98.2% combined line and branch coverage across 3,781 statements in 4.1 seconds.</div>
     <div class="card"><b>Zero PyPI runtime</b>Installs cleanly inside any benchmark virtual environment without package conflicts.</div>
   </div>
 </section>
@@ -728,14 +729,14 @@ mcharness check-export work/trace_sum.json</pre>
 
       <g id="s7-t2" opacity="0">
         <rect x="284" y="42" width="232" height="256" rx="8" fill="var(--panel)" stroke="var(--own)" stroke-width="1.8"/>
-        <text x="300" y="68" font-size="12.5" font-weight="700" fill="var(--own)">2. open_access tier</text>
+        <text x="300" y="68" font-size="12.5" font-weight="700" fill="var(--own)">2. open-access tier</text>
         <text x="300" y="88" font-size="11" class="muted">eICU-CRD Demo v2.0.1</text>
         <text x="300" y="116" font-size="11">Apple Silicon or ORCD GPUs</text>
         <text x="300" y="136" font-size="11">Local vLLM / Ollama default</text>
         <text x="300" y="156" font-size="11">Remote APIs blocked unless</text>
         <text x="300" y="172" font-size="11">--allow-remote-api + allowlist</text>
         <rect x="300" y="246" width="200" height="34" rx="5" fill="var(--tint)"/>
-        <text x="400" y="267" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--own)">Verified: Arm C (cpw=240), H5b</text>
+        <text x="400" y="267" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--own)">Verified: 240 cases/window + 96 twins</text>
       </g>
 
       <g id="s7-t3" opacity="0">
@@ -745,7 +746,7 @@ mcharness check-export work/trace_sum.json</pre>
         <text x="562" y="116" font-size="11">MIT ORCD nodeXXXX only</text>
         <text x="562" y="136" font-size="11">Apptainer 1.5.2 --network=none</text>
         <text x="562" y="156" font-size="11">:ro /orcd/pool/006/lceli_shared</text>
-        <text x="562" y="176" font-size="11">0700 HOST_PROXY_DIR outside</text>
+        <text x="562" y="176" font-size="11">0700 host proxy dir outside</text>
         <text x="562" y="192" font-size="11">mounts; 0600 caches &amp; sockets</text>
         <text x="562" y="212" font-size="11">Aggregate-only export gate</text>
         <rect x="562" y="246" width="200" height="34" rx="5" fill="var(--mit)" fill-opacity="0.12"/>
@@ -755,7 +756,7 @@ mcharness check-export work/trace_sum.json</pre>
   </div>
   <div class="player" role="group" aria-label="Figure 7 animation controls"></div>
   <ol class="steps" aria-label="Figure 7 steps"></ol>
-  <figcaption id="fig7-cap"><b>Fig. 7 | Progressive dataset-tier enforcement across 16 hardware profiles.</b> Production runs across 11 registered <code>judgemaxxing</code> arms on MIT ORCD Rocky Linux 8 nodes enforce read-only shared pools, host-log masking, and aggregate-only credentialed summaries.</figcaption>
+  <figcaption id="fig7-cap"><b>Fig. 7 | Progressive dataset-tier enforcement across 16 hardware profiles.</b> Production longitudinal continual-referee and counterfactual twin runs on MIT ORCD Rocky Linux 8 nodes enforce read-only shared pools, host-log masking, and aggregate-only credentialed summaries.</figcaption>
   </figure>
 </section>
 
@@ -785,7 +786,7 @@ mcharness check-export work/trace_sum.json</pre>
         <rect x="558" y="28" width="222" height="86" rx="7" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
         <text x="572" y="52" font-size="12" font-weight="700" fill="var(--reason)">Inspect AI Sandbox</text>
         <text x="572" y="72" font-size="10.8" class="muted">@sandboxenv(name="mcharness")</text>
-        <text x="572" y="90" font-size="10.2" class="muted">Gate-0-verified, ID-free .eval JSON</text>
+        <text x="572" y="90" font-size="10.2" class="muted">Temporally verified, ID-free .eval</text>
         <line x1="558" y1="82" x2="525" y2="128" stroke="var(--reason)" stroke-width="2"/>
       </g>
 
@@ -801,7 +802,7 @@ mcharness check-export work/trace_sum.json</pre>
         <rect x="558" y="196" width="222" height="86" rx="7" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
         <text x="572" y="220" font-size="12" font-weight="700" fill="var(--reason)">prime-rl Rollouts</text>
         <text x="572" y="240" font-size="10.8" class="muted">export-traces --format prime-rl</text>
-        <text x="572" y="258" font-size="10.2" class="muted">token_ids + logprobs (choice == 1)</text>
+        <text x="572" y="258" font-size="10.2" class="muted">token IDs + logprobs (single choice)</text>
         <line x1="558" y1="228" x2="525" y2="182" stroke="var(--reason)" stroke-width="2"/>
       </g>
     </svg>
@@ -811,7 +812,7 @@ mcharness check-export work/trace_sum.json</pre>
   <figcaption id="fig8-cap"><b>Fig. 8 | Interoperability across evaluation and RL ecosystems.</b> Optional extras connect rootless HPC and workstation isolation directly to Inspect AI, ControlArena, and prime-rl rollout training.</figcaption>
   </figure>
   <ul class="notes">
-    <li>Execution hygiene complements scientific validation: a passing <code>check-export</code> scan and matching <code>settings_fingerprint</code> verify configuration parity and pattern-level identifier absence without replacing human DUA review or clinical power analysis.</li>
+    <li>Execution hygiene complements scientific validation: a passing export scan and matching configuration fingerprint verify runtime parity and pattern-level identifier absence without replacing human DUA review or clinical power analysis.</li>
     <li>We invite external benchmark authors, clinical AI governance teams, and HPC operators to test additional sandbox adapters and share operational lessons at <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">github.com/criticaldata/mcharness</a>.</li>
   </ul>
 </section>
@@ -823,7 +824,7 @@ mcharness check-export work/trace_sum.json</pre>
       </section>
       <section id="cite" aria-labelledby="cite-h">
         <h2 id="cite-h">How to cite</h2>
-        <p class="cite-text">If you use <code>McHarness</code> (<code>mcharness</code>), its <code>HostInterceptionProxy</code>, its token-identifier renderer, or its provenance and export schemas in your research, benchmarks, or reinforcement-learning pipelines, please cite the manuscript below:</p>
+        <p class="cite-text">If you use <code>McHarness</code> (<code>mcharness</code>), its out-of-sandbox host interception proxy, its token-identifier renderer, or its provenance and export schemas in your research, benchmarks, or reinforcement-learning pipelines, please cite the manuscript below:</p>
         <p class="cite-text">Renato Umeton, Sebasti&aacute;n Andr&eacute;s Cajas Ord&oacute;&ntilde;ez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, and Leo Anthony Celi. McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation. Valency Hub / MIT Critical Data (2026). <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">https://github.com/criticaldata/mcharness</a></p>
         <div class="cite">
           <button class="btn" type="button" id="copy-bib">Copy BibTeX</button>
@@ -846,13 +847,11 @@ mcharness check-export work/trace_sum.json</pre>
 }</pre>
         </div>
       </section>
-      <section aria-labelledby="credit-h">
-        <h2 id="credit-h">CRediT-AI attribution and human accountability</h2>
-        <p>Role-level human contributions and generative AI mediation across 86 repository commits through <code>7f93054</code>, pull-request reviews, and manuscript drafting sessions are disclosed in Table 4 of the <a href="docs/manuscript/main.pdf">manuscript</a> following ANSI/NISO Z39.104-2022 CRediT and the CRediT-AI framework (Braun, <i>Nature</i> 657, 34 to 36, 2026). Every source module, security boundary, test assertion, live MIT ORCD isolation probe, and <code>citation.doi.org</code> bibliographic entry was verified and approved by the human authors.</p>
-      </section>
       <section aria-labelledby="ack-h">
-        <h2 id="ack-h">Acknowledgements and figure controls</h2>
-        <p>Conducted within <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a> and <a href="https://criticaldata.github.io/dojo/" target="_blank" rel="noopener">DOJO</a>. Each figure plays automatically when scrolled into view and lists its numbered steps underneath; click any step, use the progress bar or left and right arrow keys to seek, or open full-screen view. Under <code>prefers-reduced-motion</code>, figures remain stationary for manual stepping. Animations use anime.js 3.2.1.</p>
+        <h2 id="ack-h">Acknowledgments, CRediT-AI attribution, funding, and figure controls</h2>
+        <p>Conducted within <a href="https://criticaldata.mit.edu/" target="_blank" rel="noopener">MIT Critical Data</a> and the <a href="https://criticaldata.github.io/dojo/" target="_blank" rel="noopener">Distributed Open Justice Oversight (DOJO)</a> research program, with cluster support from MIT Office of Research Computing and Data (ORCD). Role-level human contributions and generative AI mediation are disclosed in the Acknowledgments section (Table 3) of the <a href="docs/manuscript/main.pdf">manuscript</a> following ANSI/NISO Z39.104-2022 CRediT and the CRediT-AI framework (Braun, <i>Nature</i> 657, 34 to 36, 2026); every source module, security boundary, test assertion, live MIT ORCD isolation probe, and <code>citation.doi.org</code> bibliographic entry was verified and approved by the human authors.</p>
+        <p><b>Funding and competing interests:</b> Leo Anthony Celi is funded by the National Institutes of Health (DS-I Africa U54 TW012043-01; Bridge2AI OT2OD032701), the National Science Foundation (ITEST #2148451), the Boston-Korea Innovative Research Project (RS-2024-00403047), and the Korea Health Technology R&amp;D Project (RS-2024-00439677) through KHIDI, Ministry of Health and Welfare, Republic of Korea. Commercial cloud AI development tools used during software engineering and manuscript preparation (Google Antigravity and Anthropic Claude Code) were accessed via standard subscriptions; the tool providers had no role in study design, software architecture, empirical verification, or manuscript preparation. The authors declare no other competing interests.</p>
+        <p><b>Interactive figure controls:</b> Each figure plays automatically when scrolled into view and lists its numbered steps underneath; click any step, use the progress bar or left and right arrow keys to seek, or open full-screen view. Under <code>prefers-reduced-motion</code>, figures render completed views for manual stepping. Animations use anime.js 3.2.1.</p>
       </section>
     </div>
   </article>
@@ -1098,7 +1097,7 @@ mcharness check-export work/trace_sum.json</pre>
   registerScene('s1', function(tl, say){
     tl.add(show('#s1-proc', { begin: say('An unsandboxed evaluation script runs the agent, API client, and cache inside one host process.') }));
     tl.add(show('#s1-l1', { translateX: [16, 0], begin: say('Leak 1: outbound sockets or multimodal image_url fields can transmit regulated clinical data to external hosts.') }));
-    tl.add(show('#s1-l2', { translateX: [-16, 0], begin: say('Leak 2: ambient REFEREE_*, INSPECT_*, or audit variables alert the evaluated model that it is under test.') }));
+    tl.add(show('#s1-l2', { translateX: [-16, 0], begin: say('Leak 2: ambient harness or referee environment variables alert the evaluated model that it is under test.') }));
     tl.add(show('#s1-l3', { translateX: [16, 0], begin: say('Leak 3: untrusted notes or tool outputs containing literal delimiter tags spoof flat string chat templates.') }));
     tl.add(show('#s1-l4', { translateX: [-16, 0], begin: say('Leak 4: retroactive chart storetime stamps or patient identifiers slip into exported JSON summaries.') }));
     tl.add(show('#s1-foot', { begin: say('In-process policy flags share fate with the code under evaluation; isolation must sit outside.') }));
@@ -1108,38 +1107,38 @@ mcharness check-export work/trace_sum.json</pre>
   registerScene('s2', function(tl, say){
     tl.add(show('#s2-host', { begin: say('McHarness runs orchestration on the trusted host or SLURM compute node with zero third-party Python dependencies.') }));
     tl.add(show('#s2-w1', { scale: [0.96, 1], begin: say('Wall 1 wraps the benchmark inside rootless Apptainer, Bubblewrap, or Docker with external networking disabled.') }));
-    tl.add(show('#s2-w2', { translateY: [-10, 0], begin: say('Wall 2 enforces fail-closed DatasetTier, MIT ORCD compute-node checks, 0600 file permissions, and media URL guards.') }));
-    tl.add(show('#s2-w3', { translateX: [14, 0], begin: say('Wall 3 bridges OpenAI-compatible traffic across a 0600 Unix domain socket to HostInterceptionProxy and its SHA-256 disk cache.') }));
-    tl.add(show('#s2-w4', { translateX: [14, 0], begin: say('Wall 4 renders structural control token IDs (128000 to 128016) and scrubs 14 environment prefixes plus 10 observer-leak tokens.') }));
-    tl.add(show('#s2-w5', { translateY: [10, 0], begin: say('Wall 5 verifies dual-timestamp Gate 0, fingerprints settings, scans exports for PHI, and exports to Inspect AI or prime-rl.') }));
+    tl.add(show('#s2-w2', { translateY: [-10, 0], begin: say('Wall 2 enforces fail-closed dataset-tier policies, MIT ORCD compute-node checks, 0600 file permissions, and media URL guards.') }));
+    tl.add(show('#s2-w3', { translateX: [14, 0], begin: say('Wall 3 bridges OpenAI-compatible traffic across a 0600 Unix domain socket to the host interception proxy and its SHA-256 disk cache.') }));
+    tl.add(show('#s2-w4', { translateX: [14, 0], begin: say('Wall 4 renders structural control token IDs (128000 to 128016) and scrubs 14 environment prefixes plus 10 observer-leak phrases.') }));
+    tl.add(show('#s2-w5', { translateY: [10, 0], begin: say('Wall 5 verifies dual-timestamp chart freezes, fingerprints settings, scans exports for PHI, and exports to Inspect AI or prime-rl.') }));
   });
 
   /* Scene 3: Unix-socket proxy */
   registerScene('s3', function(tl, say){
-    tl.add(show('#s3-boxL', { begin: say('Inside a network-isolated container, the evaluated script sends standard OpenAI HTTP requests to LOCAL_API_BASE_URL.') }));
-    tl.add(show('#s3-uds', { begin: say('LocalHttpToUnixBridge forwards the payload across a bind-mounted 0600 Unix domain socket created under umask 0177.') }));
-    tl.add({ targets: '#s3-pkt', opacity: [0, 1], cx: [125, 298], duration: 550 });
-    tl.add(show('#s3-proxy', { begin: say('On the host, HostInterceptionProxy runs stop, intercept, tool_gate, and shadow hooks, then checks the SHA-256 disk cache.') }));
-    tl.add({ targets: '#s3-pkt', cx: [298, 490], duration: 550 }, '-=350');
-    tl.add(show('#s3-up', { begin: say('On a cache miss, the host queries local vLLM with HTTP 3xx redirects disabled, capturing token_ids and top-k logprobs.') }));
-    tl.add({ targets: '#s3-pkt', cx: [490, 690], cy: [220, 146], duration: 550 }, '-=350');
-    tl.add(show('#s3-strip', { begin: say('Host TraceRecord logs retain full token and log-probability records while unrequested fields are stripped before returning the reply.') }));
-    tl.add({ targets: '#s3-pkt', cx: [690, 125], cy: [146, 120], fill: '#1f8f82', duration: 700 }, '-=300');
+    tl.add(show('#s3-boxL', { begin: say('Inside a network-isolated container, the evaluated script sends standard OpenAI HTTP requests to the local loopback endpoint.') }));
+    tl.add(show('#s3-uds', { begin: say('The in-sandbox loopback bridge forwards the payload across a bind-mounted 0600 Unix domain socket created under umask 0177.') }));
+    tl.add({ targets: '#s3-pkt', opacity: [0, 1], cx: [125, 311], duration: 550 });
+    tl.add(show('#s3-proxy', { begin: say('On the host, the interception proxy runs stop, intercept, tool-gate, and shadow hooks, then checks the SHA-256 disk cache.') }));
+    tl.add({ targets: '#s3-pkt', cx: [311, 518], duration: 550 }, '-=350');
+    tl.add(show('#s3-up', { begin: say('On a cache miss, the host queries local vLLM with HTTP 3xx redirects disabled, capturing token IDs and top-k logprobs.') }));
+    tl.add({ targets: '#s3-pkt', cx: [518, 718], cy: [220, 146], duration: 550 }, '-=350');
+    tl.add(show('#s3-strip', { begin: say('Immutable host trace logs retain full token and log-probability records while unrequested fields are stripped before returning the reply.') }));
+    tl.add({ targets: '#s3-pkt', cx: [718, 125], cy: [146, 120], fill: '#1f8f82', duration: 700 }, '-=300');
   });
 
   /* Scene 4: Token-ID safety */
   registerScene('s4', function(tl, say){
     tl.add(show('#s4-bad', { begin: say('In flat string templates, an untrusted clinical note or tool output can embed literal closing and system tags.') }));
-    tl.add(show('#s4-good', { begin: say('InjectionSafeRenderer emits structural control IDs (128000 to 128016) itself and maps untrusted UTF-8 bytes strictly to IDs 256 to 511.') }));
-    tl.add(show('#s4-kv', { begin: say('Each episode tracks an exact trainable loss_mask (0 for environment context, 1 for agent completions).') }));
-    tl.add(show('#s4-kv-new, #s4-kv-txt', { begin: say('Subsequent tool observations append strictly at the tail, and assert_append_only verifies zero key-value prefix mutation.') }));
+    tl.add(show('#s4-good', { begin: say('The disjoint token-ID renderer emits structural control IDs (128000 to 128016) itself and maps untrusted UTF-8 bytes strictly to IDs 256 to 511.') }));
+    tl.add(show('#s4-kv', { begin: say('Each episode tracks an exact trainable per-token loss mask (0 for environment context, 1 for agent completions).') }));
+    tl.add(show('#s4-kv-new, #s4-kv-txt', { begin: say('Subsequent tool observations append strictly at the tail, and prefix verification aborts immediately on any historical token mutation.') }));
   });
 
   /* Scene 5: Observer stealth */
   registerScene('s5', function(tl, say){
     tl.add(show('#s5-env', { begin: say('Parent shells routinely carry harness variables, proxy URLs, and API keys that signal an active evaluation.') }));
-    tl.add(show('#s5-strikes', { begin: say('scrub_environment removes all proxy variables and 14 forbidden prefixes down to a minimal safe base environment.') }));
-    tl.add(show('#s5-gate', { begin: say('assert_blind_prompt_stealth scans outbound messages against 10 observer-leak tokens before any blind call proceeds.') }));
+    tl.add(show('#s5-strikes', { begin: say('The environment scrubber removes all proxy variables and 14 forbidden prefixes down to a minimal safe base environment.') }));
+    tl.add(show('#s5-gate', { begin: say('The outbound stealth guard scans messages against 10 observer-leak phrases before any blind call proceeds.') }));
     tl.add(show('#s5-twins', { begin: say('Clean and cue-injected clinical twins execute under identical blind conditions while the host proxy records covert logprob shifts.') }));
   });
 
@@ -1148,8 +1147,8 @@ mcharness check-export work/trace_sum.json</pre>
     const rows = document.getElementById('s6-rows');
     if(!rows) return;
     const metrics = [
-      { label: 'InjectionSafeRenderer (4-turn + KV check)', ms: '0.035 ms', iqr: 'IQR 0.035 to 0.036', w: 34, color: '#1f8f82' },
-      { label: 'Gate 0 temporal check (1,000 ICU events)', ms: '0.071 ms', iqr: 'IQR 0.070 to 0.073', w: 54, color: '#1f8f82' },
+      { label: 'Disjoint token-ID 4-turn + KV check', ms: '0.035 ms', iqr: 'IQR 0.035 to 0.036', w: 34, color: '#1f8f82' },
+      { label: 'Dual-timestamp check (1,000 ICU events)', ms: '0.071 ms', iqr: 'IQR 0.070 to 0.073', w: 54, color: '#1f8f82' },
       { label: 'Unix-socket proxy SHA-256 cache hit', ms: '0.773 ms', iqr: 'IQR 0.751 to 0.813', w: 162, color: '#1b6ca8' },
       { label: 'Unix-socket proxy live upstream miss', ms: '1.180 ms', iqr: 'IQR 1.145 to 1.226', w: 196, color: '#A31F34' },
       { label: 'Subprocess env-scrub isolation probe', ms: '14.26 ms', iqr: 'IQR 14.22 to 14.71', w: 304, color: '#7d95b5' },
@@ -1162,19 +1161,19 @@ mcharness check-export work/trace_sum.json</pre>
       g.setAttribute('class', 's6-row');
       g.setAttribute('opacity', '0');
       const t1 = document.createElementNS(NS, 'text');
-      t1.setAttribute('x', '285'); t1.setAttribute('y', String(y + 13));
+      t1.setAttribute('x', '300'); t1.setAttribute('y', String(y + 13));
       t1.setAttribute('text-anchor', 'end'); t1.setAttribute('font-size', '12'); t1.setAttribute('font-weight', '600');
       t1.textContent = m.label;
       g.appendChild(t1);
       const r = document.createElementNS(NS, 'rect');
       r.setAttribute('class', 's6-bar');
-      r.setAttribute('x', '295'); r.setAttribute('y', String(y));
+      r.setAttribute('x', '310'); r.setAttribute('y', String(y));
       r.setAttribute('width', '0'); r.setAttribute('height', '18'); r.setAttribute('rx', '3');
       r.setAttribute('fill', m.color); r.setAttribute('data-w', String(m.w));
       g.appendChild(r);
       const t2 = document.createElementNS(NS, 'text');
       t2.setAttribute('class', 's6-val');
-      t2.setAttribute('x', String(303 + m.w)); t2.setAttribute('y', String(y + 13));
+      t2.setAttribute('x', String(318 + m.w)); t2.setAttribute('y', String(y + 13));
       t2.setAttribute('font-size', '11'); t2.setAttribute('opacity', '0');
       t2.textContent = m.ms + ' (' + m.iqr + ')';
       g.appendChild(t2);
@@ -1184,7 +1183,7 @@ mcharness check-export work/trace_sum.json</pre>
 
   registerScene('s6', function(tl, say){
     tl.add({ targets: '.s6-row', opacity: [0, 1], duration: 400, delay: anime.stagger(70), begin: say('Seven core operations benchmarked across up to 200 trials on ARM64 Linux with Bubblewrap 0.11.1.') });
-    tl.add({ targets: '.s6-bar', width: (el) => el.getAttribute('data-w'), duration: 850, delay: anime.stagger(90), begin: say('Token-ID episode rendering (0.035 ms) and 1,000-event Gate 0 temporal checks (0.071 ms) run in tens of microseconds.') });
+    tl.add({ targets: '.s6-bar', width: (el) => el.getAttribute('data-w'), duration: 850, delay: anime.stagger(90), begin: say('Token-ID episode rendering (0.035 ms) and 1,000-event dual-timestamp checks (0.071 ms) run in tens of microseconds.') });
     tl.add({ targets: '.s6-val', opacity: [0, 1], duration: 350, delay: anime.stagger(70), begin: say('Full HTTP-to-Unix-socket proxy interception takes 0.773 ms on SHA-256 disk cache hits and 1.180 ms on live local misses.') });
     tl.add({ targets: '#s6-cards .card', opacity: [0, 1], translateY: [8, 0], duration: 450, delay: anime.stagger(130), begin: say('Pre-run kernel isolation probes and 401-row PHI export scans complete in roughly 14 to 18 milliseconds.') });
   });
@@ -1192,7 +1191,7 @@ mcharness check-export work/trace_sum.json</pre>
   /* Scene 7: Clinical HPC runs */
   registerScene('s7', function(tl, say){
     tl.add(show('#s7-t1', { translateY: [12, 0], begin: say('Tier 1 (synthetic): keyless offline smoke runs validate benchmark wiring, caches, and provenance diffs on any laptop.') }));
-    tl.add(show('#s7-t2', { translateY: [12, 0], begin: say('Tier 2 (open_access): public cohorts such as eICU-CRD Demo default to local models and require explicit opt-in plus allowlists for remote APIs.') }));
+    tl.add(show('#s7-t2', { translateY: [12, 0], begin: say('Tier 2 (open-access): public cohorts such as eICU-CRD Demo default to local models and require explicit opt-in plus allowlists for remote APIs.') }));
     tl.add(show('#s7-t3', { translateY: [12, 0], begin: say('Tier 3 (credentialed): MIMIC-IV and full eICU require verified MIT ORCD compute nodes, zero-egress Apptainer, 0600 files, and aggregate-only exports.') }));
   });
 

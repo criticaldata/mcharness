@@ -4,7 +4,9 @@ This directory contains the LaTeX source, `citation.doi.org`-verified BibTeX bib
 
 > **McHarness: A Zero-Dependency Isolation, Interception, and Provenance Harness for Reproducible Large Language Model and Agent Evaluation**
 >
-> Renato Umeton, Sebastián Andrés Cajas Ordóñez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, and Leo Anthony Celi.
+> Renato Umeton\*, Sebastián Andrés Cajas Ordóñez, Kaan Alp Kara, Agastya Munnangi, Aldo Marzullo, Alessandro Marzullo, Felipe Ocampo Osorio, Maximin Lange, and Leo Anthony Celi\*.
+>
+> \*Correspondence and repository stewardship: `renato.umeton@stjude.org`, `lceli@mit.edu` (`https://github.com/criticaldata/mcharness`).
 
 ## Building the PDF
 
@@ -23,7 +25,7 @@ make clean
 
 ## Reference Verification Policy
 
-Every entry in `references.bib` is extracted directly from `citation.doi.org` (per repository rule 2 in `../../AGENTS.md`):
+Every entry in `references.bib` (30/30 entries) is extracted directly from `citation.doi.org` (per repository rule 2 in `../../AGENTS.md`):
 
 ```bash
 curl -s "https://citation.doi.org/format?doi=<DOI>&style=bibtex"
@@ -37,9 +39,9 @@ Open-source software repositories without an assigned DOI (such as `Inspect AI`,
 This folder includes `.hubignore` and `.gitignore` configured for [`valency-cli`](https://github.com/valency-oss/valency-cli) (`v0.4.0+`):
 
 ```bash
-valency init docs/manuscript --questions --pdf main.pdf --json
-valency submit docs/manuscript --dry-run --pdf main.pdf --json
-valency submit docs/manuscript --pdf main.pdf --json --wait 90s
+valency init docs/manuscript --questions --tex main.tex --json
+valency submit docs/manuscript --dry-run --pdf main.pdf --stale-pdf allow --json
+valency submit docs/manuscript --pdf main.pdf --stale-pdf allow --json --wait 90s
 ```
 
-Co-authors with `To Be Filled (<Name>)` entries in Table 4 (CRediT-AI Attribution) should confirm their individual AI-mediation disclosures (`None` or `Assistance in <purpose> [<Model Name> <Version>, effort: <Level>]`), preferred institutional affiliation listings, and contact emails prior to final public DOI minting on Valency Hub.
+Co-authors marked with a double-dagger footnote in Table 3 (CRediT-AI Attribution, in Acknowledgments) should confirm their individual off-repository AI-mediation disclosures (`None` or `Assistance in <purpose> [<Model Name> <Version>, effort: <Level>]`) prior to final public DOI minting on Valency Hub.
