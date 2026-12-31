@@ -85,7 +85,6 @@ def build_answers(
             "given_names": "Agastya",
             "family_name": "Munnangi",
             "affiliations": [
-                {"name": "Massachusetts Institute of Technology", "country": "US"},
                 {"name": "Georgia State University", "country": "US"},
             ],
         },
@@ -98,7 +97,6 @@ def build_answers(
             "given_names": "Alessandro",
             "family_name": "Marzullo",
             "affiliations": [
-                {"name": "Massachusetts Institute of Technology", "country": "US"},
                 {"name": "University of Massachusetts Amherst", "country": "US"},
             ],
         },
@@ -106,7 +104,6 @@ def build_answers(
             "given_names": "Felipe",
             "family_name": "Ocampo Osorio",
             "affiliations": [
-                {"name": "Massachusetts Institute of Technology", "country": "US"},
                 {"name": "Fundación Valle del Lili", "country": "CO"},
             ],
         },
