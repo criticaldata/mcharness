@@ -5,7 +5,11 @@
 # mcharness
 
 [![PyPI version](https://img.shields.io/pypi/v/mcharness.svg?color=2ea44f)](https://pypi.org/project/mcharness/)
+[![uvx](https://img.shields.io/badge/uvx-mcharness-2ea44f?logo=uv&logoColor=white)](https://pypi.org/project/mcharness/)
+[![Homebrew](https://img.shields.io/badge/Homebrew-criticaldata%2Ftap-2ea44f?logo=homebrew&logoColor=white)](https://github.com/criticaldata/homebrew-tap)
+[![conda-forge](https://img.shields.io/badge/conda--forge-PR%20%2336468-025e8d?logo=condaforge&logoColor=white)](https://github.com/conda-forge/staged-recipes/pull/36468)
 [![Python 3.10+](https://img.shields.io/pypi/pyversions/mcharness.svg)](https://pypi.org/project/mcharness/)
+[![CI](https://github.com/criticaldata/mcharness/actions/workflows/ci.yml/badge.svg)](https://github.com/criticaldata/mcharness/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/criticaldata/mcharness/blob/main/LICENSE)
 
 **MIT Critical Data Harness — general-purpose five-wall isolation, host-side OpenAI-compatible interception, and reproducible configuration for LLM and clinical AI benchmarks.**
