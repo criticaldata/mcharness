@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from mcharness.anthropic_wire import reported_tokens
 from mcharness.proxy import TraceRecord, open_append, open_private_text_file
 
 # Mirrors criticaldata/judgemaxxing/continual_referees/degeneracy.py guards.
@@ -540,6 +541,8 @@ def load_traces_jsonl(path: str | Path) -> list[TraceRecord]:
                     timestamp_unix=float(row.get("timestamp_unix", 0.0)),
                     dataset_tier=str(row.get("dataset_tier", "")),
                     choice_count=int(row.get("choice_count", 1)),
+                    reported_input_tokens=reported_tokens(row, "reported_input_tokens"),
+                    reported_output_tokens=reported_tokens(row, "reported_output_tokens"),
                 )
             )
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:

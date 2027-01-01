@@ -8,6 +8,7 @@ coupling to a specific benchmark repository.
 from __future__ import annotations
 
 import os
+import secrets
 import shlex
 import tempfile
 from collections.abc import Sequence
@@ -120,6 +121,7 @@ def run_command_isolated(
     allow_remote_api: bool = False,
     allowed_hosts: Sequence[str] = (),
     with_proxy: bool = False,
+    anthropic_messages: bool = False,
     upstream_url: str | None = None,
     proxy_port: int = 18080,
     top_logprobs: int = 5,
@@ -167,6 +169,9 @@ def run_command_isolated(
         capture_logprobs=(top_logprobs > 0),
     )
 
+    if anthropic_messages and not with_proxy:
+        raise ValueError("anthropic_messages requires --with-proxy")
+
     if with_proxy:
         if not upstream_url:
             raise ValueError("--with-proxy requires --upstream <URL>")
@@ -195,6 +200,17 @@ def run_command_isolated(
 
     if with_proxy:
         assert upstream_url is not None
+        client_token = "local_" + secrets.token_urlsafe(32) if anthropic_messages else None
+
+        def proxy_env(proxy_url: str) -> tuple[tuple[str, str], ...]:
+            env = (*profile.extra_env, ("LOCAL_API_BASE_URL", proxy_url))
+            if client_token is not None:
+                env += (
+                    ("ANTHROPIC_BASE_URL", proxy_url.removesuffix("/v1")),
+                    ("ANTHROPIC_API_KEY", client_token),
+                )
+            return env
+
         upstream_fn = make_openai_http_upstream(
             upstream_url,
             inject_top_logprobs=top_logprobs or None,
@@ -219,6 +235,7 @@ def run_command_isolated(
                     trace_out=trace_out,
                     inject_top_logprobs=top_logprobs or None,
                     inject_return_token_ids=return_token_ids,
+                    client_auth_token=client_token,
                 )
                 proxy_url = f"http://{host}:{bound_port}/v1"
                 proxied_cmd = _rewrite_proxy_args(
@@ -226,7 +243,7 @@ def run_command_isolated(
                 )
                 run_profile = replace(
                     profile,
-                    extra_env=(*profile.extra_env, ("LOCAL_API_BASE_URL", proxy_url)),
+                    extra_env=proxy_env(proxy_url),
                 )
                 result = SandboxRunner(run_profile).run(
                     proxied_cmd, workdir=workdir, timeout=timeout
@@ -243,6 +260,7 @@ def run_command_isolated(
                         trace_out=trace_out,
                         inject_top_logprobs=top_logprobs or None,
                         inject_return_token_ids=return_token_ids,
+                        client_auth_token=client_token,
                     )
                     proxied_cmd = _rewrite_proxy_args(
                         cmd_list, upstream_url=upstream_url, proxy_url=proxy_url
@@ -290,7 +308,7 @@ def run_command_isolated(
                                 read_only=False,
                             ),
                         ),
-                        extra_env=(*profile.extra_env, ("LOCAL_API_BASE_URL", proxy_url)),
+                        extra_env=proxy_env(proxy_url),
                     )
                     result = SandboxRunner(container_profile).run(
                         ["bash", "-lc", bridge_script],
@@ -307,6 +325,8 @@ def run_command_isolated(
         "command": cmd_list,
         "with_proxy": with_proxy,
     }
+    if anthropic_messages:
+        fp_payload["anthropic_messages"] = True
     if norm_cache_tag is not None:
         fp_payload["cache_tag"] = norm_cache_tag
     meta = ExecutionMetadata(

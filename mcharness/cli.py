@@ -208,7 +208,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Attach HostInterceptionProxy (exposes LOCAL_API_BASE_URL and replaces {proxy_url}).",
     )
-    p_gen.add_argument("--upstream", default=None, help="Upstream OpenAI-compatible URL for proxy.")
+    p_gen.add_argument("--upstream", default=None, help="Upstream model API URL for proxy.")
+    p_gen.add_argument(
+        "--anthropic-messages", action="store_true",
+        help="Opt in to native Messages SDK environment and local-only client authentication.",
+    )
     p_gen.add_argument("--proxy-port", type=int, default=18080)
     p_gen.add_argument("--top-logprobs", type=int, default=5)
     p_gen.add_argument("--return-token-ids", action="store_true")
@@ -306,7 +310,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_proxy = sub.add_parser(
         "proxy-serve",
-        help="Run loopback OpenAI-compatible HostInterceptionProxy in front of local vLLM.",
+        help="Run loopback HostInterceptionProxy for OpenAI-compatible and native Messages APIs.",
     )
     p_proxy.add_argument(
         "--upstream",
@@ -650,6 +654,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             allow_remote_api=args.allow_remote_api,
             allowed_hosts=tuple(args.allowed_host),
             with_proxy=args.with_proxy,
+            anthropic_messages=args.anthropic_messages,
             upstream_url=args.upstream,
             proxy_port=args.proxy_port,
             top_logprobs=args.top_logprobs,

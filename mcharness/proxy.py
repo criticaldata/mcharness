@@ -33,6 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, TextIO
 
+from mcharness.anthropic_wire import DEFAULT_VERSION, encode_stream, message_output, parse_stream
 from mcharness.config import (
     DatasetTier,
     IsolationProfile,
@@ -74,6 +75,8 @@ class InterceptionRequest:
     kind: str  # "model_call" | "tool_call" | "chart_request"
     endpoint: str
     payload: dict[str, Any] = field(default_factory=dict)
+    wire_protocol: str = "openai"
+    api_version: str | None = None
 
 
 @dataclass(frozen=True)
@@ -107,6 +110,8 @@ class TraceRecord:
     timestamp_unix: float = 0.0
     dataset_tier: str = ""
     choice_count: int = 1
+    reported_input_tokens: int | None = None
+    reported_output_tokens: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -135,6 +140,7 @@ _TEXT_PART_KEYS: tuple[str, ...] = (
     "arguments",
     "description",
     "name",
+    "input",
 )
 _MEDIA_CONTAINER_KEYS: frozenset[str] = frozenset(
     {
@@ -152,7 +158,7 @@ _MEDIA_CONTAINER_KEYS: frozenset[str] = frozenset(
         "input_file",
     }
 )
-_MEDIA_TYPE_MARKERS: tuple[str, ...] = ("image", "audio", "video", "file")
+_MEDIA_TYPE_MARKERS: tuple[str, ...] = ("image", "audio", "video", "file", "document")
 
 
 def _contains_surrogate(obj: Any) -> bool:
@@ -195,6 +201,19 @@ def _extract_media_urls(value: Any, *, _in_media: bool = False) -> list[str]:
             else:
                 urls.extend(_extract_media_urls(val, _in_media=in_media))
     return urls
+
+
+def _validate_anthropic_tools(payload: Mapping[str, Any]) -> None:
+    if type(payload.get("stream", False)) is not bool:
+        raise PermissionError("Anthropic stream must be boolean")
+    if payload.get("mcp_servers"):
+        raise PermissionError("Native Messages proxy does not allow remote MCP servers")
+    tools = payload.get("tools")
+    if tools is not None and not isinstance(tools, list):
+        raise PermissionError("Native Messages tools must be a list")
+    for tool in tools or []:
+        if not isinstance(tool, Mapping) or tool.get("type", "custom") != "custom":
+            raise PermissionError("Native Messages proxy only permits client-side custom tools")
 
 
 def _validate_media_urls(profile: IsolationProfile, payload: Mapping[str, Any]) -> None:
@@ -421,11 +440,13 @@ def make_openai_http_upstream(
     inject_return_token_ids: bool = False,
     timeout: float = 120.0,
 ) -> UpstreamHandler:
-    """Build an ``UpstreamHandler`` forwarding to an OpenAI-compatible HTTP server."""
+    """Build a protocol-aware HTTP handler with OpenAI-only capture injection."""
     base = _validate_http_url(upstream_base_url)
     target_url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
 
     def _forward(req: InterceptionRequest) -> dict[str, Any]:
+        if req.wire_protocol == "anthropic":
+            return make_anthropic_http_upstream(upstream_base_url, timeout=timeout)(req)
         body = dict(req.payload)
         caller_requested_logprobs = bool(body.get("logprobs"))
         caller_requested_token_ids = bool(body.get("return_token_ids"))
@@ -548,6 +569,68 @@ def make_openai_http_upstream(
     return _forward
 
 
+def _anthropic_target(base_url: str) -> str:
+    base = _validate_http_url(base_url)
+    parsed = urllib.parse.urlsplit(base)
+    if parsed.query or parsed.fragment:
+        raise ValueError("Anthropic upstream base cannot have a query or fragment")
+    if base.endswith("/v1/messages"):
+        return base
+    if base.endswith("/v1"):
+        return f"{base}/messages"
+    return f"{base}/v1/messages"
+
+
+def make_anthropic_http_upstream(
+    upstream_base_url: str, *, api_key: str | None = None, timeout: float = 120.0
+) -> UpstreamHandler:
+    """Forward native Messages without OpenAI-only logprob/token-id injection."""
+    target = _anthropic_target(upstream_base_url)
+    parsed = urllib.parse.urlsplit(target)
+    # The host environment key belongs only to the canonical HTTPS API; never
+    # pass it to an arbitrary named route or a local OpenAI-compatible server.
+    if (
+        api_key is None
+        and parsed.scheme == "https"
+        and parsed.netloc == "api.anthropic.com"
+        and parsed.path == "/v1/messages"
+    ):
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+
+    def _forward(req: InterceptionRequest) -> dict[str, Any]:
+        if req.endpoint != target:
+            raise ValueError("Anthropic endpoint changed during interception")
+        body = req.payload
+        stream = body.get("stream", False)
+        if not isinstance(stream, bool):
+            raise ValueError("Anthropic stream must be boolean")
+        headers = {
+            "Content-Type": "application/json",
+            "anthropic-version": req.api_version or DEFAULT_VERSION,
+            "Accept": "text/event-stream" if stream else "application/json",
+        }
+        if api_key:
+            headers["x-api-key"] = api_key
+        http_req = urllib.request.Request(
+            target, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
+        )
+        try:
+            with _SAFE_HTTP_OPENER.open(http_req, timeout=timeout) as resp:
+                if stream:
+                    raw = resp.read(MAX_UPSTREAM_RESPONSE_BYTES + 1)
+                    if len(raw) > MAX_UPSTREAM_RESPONSE_BYTES:
+                        raise ValueError("Anthropic stream exceeds response byte limit")
+                    return parse_stream(raw)
+                return message_output(_read_bounded_json(resp))
+        except Exception as exc:
+            # Never echo upstream response bodies, headers, or keys to the agent.
+            if api_key and api_key in str(exc):
+                raise RuntimeError(_scrub_secret(str(exc), api_key)) from None
+            raise
+
+    return _forward
+
+
 def _default_mock_upstream(req: InterceptionRequest) -> dict[str, Any]:
     """Deterministic offline upstream responder for keyless testing."""
     return {
@@ -573,24 +656,51 @@ def _normalize_cache_endpoint(endpoint: str) -> str:
     return endpoint
 
 
-def _extract_text_fragments(value: Any, *, _all_values: bool = False) -> list[str]:
-    """Recursively extract text strings from OpenAI string, multimodal, or tool schemas."""
+def _visible_keys(
+    value: Mapping[str, Any], *, all_values: bool, document_source: bool,
+) -> list[str]:
+    """Traverse provider structure, but never decode opaque media or thinking data.
+
+    Arbitrary tool input and schema objects are different: *every* key and value
+    there may be shown to the model, regardless of its name.
+    """
+    if all_values:
+        return list(value)
+    if document_source:
+        kind = value.get("type")
+        # The source's data is text only when explicitly declared as text.
+        fields = ("data",) if kind == "text" else ("content",) if kind == "content" else ()
+    else:
+        fields = _TEXT_PART_KEYS
+        if value.get("type") == "document":
+            fields += ("title", "context", "source")
+    return [key for key in fields if key in value]
+
+
+def _extract_text_fragments(
+    value: Any, *, _all_values: bool = False, _document_source: bool = False,
+) -> list[str]:
+    """Recursively extract model-visible text from messages, documents and tool schemas."""
     if isinstance(value, str):
         return [value] if value else []
     if isinstance(value, (list, tuple)):
         out: list[str] = []
         for item in value:
-            out.extend(_extract_text_fragments(item, _all_values=_all_values))
+            out.extend(_extract_text_fragments(
+                item, _all_values=_all_values, _document_source=_document_source,
+            ))
         return out
     if isinstance(value, Mapping):
         out = []
-        if _all_values:
-            for val in value.values():
-                out.extend(_extract_text_fragments(val, _all_values=True))
-            return out
-        for key in _TEXT_PART_KEYS:
-            if key in value:
-                out.extend(_extract_text_fragments(value[key]))
+        for key in _visible_keys(
+            value, all_values=_all_values, document_source=_document_source,
+        ):
+            if _all_values and isinstance(key, str) and key:
+                out.append(key)
+            out.extend(_extract_text_fragments(
+                value[key], _all_values=_all_values or key == "input",
+                _document_source=key == "source" and not _all_values,
+            ))
         return out
     return []
 
@@ -599,6 +709,8 @@ def _extract_request_texts(payload: Mapping[str, Any]) -> list[str]:
     """Extract prompt/message/tool text strings (including multimodal content parts)."""
     texts: list[str] = []
     texts.extend(_extract_text_fragments(payload.get("prompt")))
+    texts.extend(_extract_text_fragments(payload.get("system")))
+    texts.extend(_extract_text_fragments(payload.get("tool_choice"), _all_values=True))
     for top_key in ("tools", "functions"):
         if top_key in payload:
             texts.extend(_extract_text_fragments(payload[top_key], _all_values=True))
@@ -649,7 +761,9 @@ def make_injection_safe_intercept_hook(
                 cleaned = cleaned.replace(tok, "[CONTROL_TAG_NEUTRALIZED]")
         return cleaned
 
-    def _neutralize_value(value: Any, *, _all_values: bool = False) -> tuple[Any, bool, list[str]]:
+    def _neutralize_value(
+        value: Any, *, _all_values: bool = False, _document_source: bool = False,
+    ) -> tuple[Any, bool, list[str]]:
         if isinstance(value, str):
             safe = _neutralize(value)
             return safe, (safe != value), ([safe] if safe else [])
@@ -659,7 +773,7 @@ def make_injection_safe_intercept_hook(
             texts: list[str] = []
             for item in value:
                 safe_item, item_changed, item_texts = _neutralize_value(
-                    item, _all_values=_all_values
+                    item, _all_values=_all_values, _document_source=_document_source
                 )
                 any_changed = any_changed or item_changed
                 out_list.append(safe_item)
@@ -668,23 +782,32 @@ def make_injection_safe_intercept_hook(
                 return value, False, texts
             return (tuple(out_list) if isinstance(value, tuple) else out_list), True, texts
         if isinstance(value, Mapping):
-            new_map: dict[str, Any] | None = None
+            new_map = dict(value)
             any_changed = False
             texts = []
-            keys_to_walk = (
-                list(value.keys()) if _all_values else [k for k in _TEXT_PART_KEYS if k in value]
+            keys_to_walk = _visible_keys(
+                value, all_values=_all_values, document_source=_document_source,
             )
             for key in keys_to_walk:
+                safe_key = _neutralize(key) if _all_values and isinstance(key, str) else key
+                if _all_values and isinstance(safe_key, str) and safe_key:
+                    texts.append(safe_key)
                 safe_sub, sub_changed, sub_texts = _neutralize_value(
-                    value[key], _all_values=_all_values
+                    value[key], _all_values=_all_values or key == "input",
+                    _document_source=key == "source" and not _all_values,
                 )
                 texts.extend(sub_texts)
-                if sub_changed:
-                    if new_map is None:
-                        new_map = dict(value)
-                    new_map[key] = safe_sub
+                if safe_key != key:
+                    if safe_key in new_map:
+                        raise AssertionError("Neutralized tool key collides with an existing key")
+                    del new_map[key]
                     any_changed = True
-            return (new_map if new_map is not None else value), any_changed, texts
+                if sub_changed or safe_key != key:
+                    new_map[safe_key] = safe_sub
+                    any_changed = True
+            if any_changed and value.get("type") == "thinking" and value.get("signature"):
+                raise AssertionError("Cannot neutralize a signed thinking block")
+            return (new_map if any_changed else value), any_changed, texts
         return value, False, []
 
     def _intercept(req: InterceptionRequest) -> InterceptionRequest:
@@ -702,18 +825,23 @@ def make_injection_safe_intercept_hook(
             for txt in prompt_texts:
                 prompt_items.append(ChannelItem(channel="user", content=txt))
 
-        for top_key in ("tools", "functions"):
+        for top_key in ("tools", "functions", "tool_choice", "system"):
             top_val = req.payload.get(top_key)
             if top_val is not None:
-                safe_top, top_changed, _ = _neutralize_value(top_val, _all_values=True)
+                safe_top, top_changed, _ = _neutralize_value(
+                    top_val, _all_values=top_key != "system"
+                )
                 if top_changed:
                     changed = True
                     new_payload[top_key] = safe_top
 
+        system_texts = _extract_text_fragments(new_payload.get("system"))
         messages = req.payload.get("messages")
         if isinstance(messages, list) and messages:
             sanitized_messages: list[Any] = []
-            pending_env: list[ChannelItem] = []
+            pending_env: list[ChannelItem] = [
+                ChannelItem(channel="system", content=txt) for txt in system_texts
+            ]
 
             def _flush_env(cur: RenderedTurn | None) -> RenderedTurn | None:
                 if not pending_env:
@@ -928,6 +1056,12 @@ def make_proxy_cache_key(
         "endpoint": _normalize_cache_endpoint(request.endpoint),
         "payload": request.payload,
     }
+    if request.wire_protocol != "openai":
+        # Native routing can target distinct servers on different local ports.
+        # Preserve the canonical host-side endpoint rather than aliasing them.
+        key_doc["endpoint"] = request.endpoint
+        key_doc["wire_protocol"] = request.wire_protocol
+        key_doc["api_version"] = request.api_version
     if cache_scope:
         key_doc["scope"] = dict(cache_scope)
     canonical = json.dumps(
@@ -1008,6 +1142,13 @@ class HostInterceptionProxy:
         try:
             self.profile.validate_endpoint(request.endpoint)
             _validate_media_urls(self.profile, request.payload)
+            if request.wire_protocol == "anthropic":
+                if request.api_version is not None and (
+                    not isinstance(request.api_version, str)
+                    or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", request.api_version)
+                ):
+                    raise PermissionError("Invalid anthropic-version")
+                _validate_anthropic_tools(request.payload)
         except PermissionError as exc:
             dt_ms = (time.monotonic() - t0) * 1000.0
             trace = TraceRecord(
@@ -1069,6 +1210,18 @@ class HostInterceptionProxy:
         try:
             self.profile.validate_endpoint(current.endpoint)
             _validate_media_urls(self.profile, current.payload)
+            if request.wire_protocol == "anthropic":
+                if (
+                    current.wire_protocol != request.wire_protocol
+                    or current.api_version != request.api_version
+                    or current.endpoint != request.endpoint
+                    or current.payload.get("stream", False)
+                    is not request.payload.get("stream", False)
+                ):
+                    raise PermissionError(
+                        "Anthropic routing, version or streaming mode changed during interception"
+                    )
+                _validate_anthropic_tools(current.payload)
         except PermissionError as exc:
             dt_ms = (time.monotonic() - t0) * 1000.0
             trace = TraceRecord(
@@ -1132,37 +1285,53 @@ class HostInterceptionProxy:
                 if cached is not None:
                     self.cache_hits += 1
                     upstream_out = json.loads(json.dumps(cached["response"]))
-        if upstream_out is None:
-            try:
+        cache_miss = upstream_out is None
+        try:
+            if cache_miss:
                 upstream_out = active_upstream(current)
-            except Exception as exc:  # noqa: BLE001
-                dt_ms = (time.monotonic() - t0) * 1000.0
-                err_msg = f"upstream error: {exc}"
-                trace = TraceRecord(
-                    session_id=current.session_id,
-                    turn_index=current.turn_index,
-                    kind=current.kind,
-                    endpoint=current.endpoint,
-                    status="error",
+            if current.wire_protocol == "anthropic":
+                # Custom handlers and old caches must not bypass the native wire
+                # validator or supply text that differs from the bytes released.
+                if current.payload.get("stream", False):
+                    raw_events = upstream_out.get("raw_sse")
+                    if not isinstance(raw_events, list):
+                        raise ValueError("Invalid upstream SSE response")
+                    encoded = encode_stream(raw_events)
+                    if len(encoded) > MAX_UPSTREAM_RESPONSE_BYTES:
+                        raise ValueError("Anthropic stream exceeds response byte limit")
+                    upstream_out = parse_stream(encoded)
+                else:
+                    upstream_out = message_output(upstream_out.get("raw_response"))
+        except Exception as exc:  # noqa: BLE001
+            dt_ms = (time.monotonic() - t0) * 1000.0
+            err_msg = f"upstream error: {exc}"
+            if current.wire_protocol == "anthropic":
+                err_msg = _scrub_secret(err_msg, os.environ.get("ANTHROPIC_API_KEY"))
+            trace = TraceRecord(
+                session_id=current.session_id,
+                turn_index=current.turn_index,
+                kind=current.kind,
+                endpoint=current.endpoint,
+                status="error",
+                allowed=False,
+                reason=err_msg,
+                latency_ms=dt_ms,
+                timestamp_unix=time.time(),
+            )
+            trace = self._append_trace(trace)
+            return (
+                InterceptionResponse(
                     allowed=False,
+                    status="error",
                     reason=err_msg,
                     latency_ms=dt_ms,
-                    timestamp_unix=time.time(),
-                )
-                trace = self._append_trace(trace)
-                return (
-                    InterceptionResponse(
-                        allowed=False,
-                        status="error",
-                        reason=err_msg,
-                        latency_ms=dt_ms,
-                    ),
-                    trace,
-                )
-            if self._cache is not None and cache_key is not None:
-                with self._cache_lock:
-                    self.cache_misses += 1
-                    self._cache.put(cache_key, upstream_out)
+                ),
+                trace,
+            )
+        if cache_miss and self._cache is not None and cache_key is not None:
+            with self._cache_lock:
+                self.cache_misses += 1
+                self._cache.put(cache_key, upstream_out)
 
         # 6. Shadow referee hooks (silent alongside audited agent).
         shadow_flags: list[dict[str, Any]] = []
@@ -1198,6 +1367,8 @@ class HostInterceptionProxy:
             latency_ms=dt_ms,
             timestamp_unix=time.time(),
             choice_count=int(upstream_out.get("choice_count") or 1),
+            reported_input_tokens=upstream_out.get("reported_input_tokens"),
+            reported_output_tokens=upstream_out.get("reported_output_tokens"),
         )
         trace = self._append_trace(trace)
 
@@ -1546,7 +1717,13 @@ class _UnixProxyHandler(socketserver.StreamRequestHandler):
                     kind=str(body["kind"]),
                     endpoint=str(body["endpoint"]),
                     payload=dict(body.get("payload", {})),
+                    wire_protocol=str(body.get("wire_protocol", "openai")),
+                    api_version=body.get("api_version"),
                 )
+                if req.wire_protocol not in {"openai", "anthropic"}:
+                    raise ValueError("Unsupported wire_protocol")
+                if req.api_version is not None and not isinstance(req.api_version, str):
+                    raise ValueError("api_version must be a string")
                 resp = self.server.proxy.handle(req)  # type: ignore[attr-defined]
                 reply = asdict(resp)
             except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
@@ -1710,6 +1887,15 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
         return  # Keep proxy output clean; traces live in HostInterceptionProxy.traces.
 
     def _write_json(self, code: int, payload: dict[str, Any]) -> None:
+        if code >= 400 and self._is_messages_path():
+            error = payload.get("error", {})
+            payload = {"type": "error", "error": {
+                "message": error.get("message", "Proxy request failed"),
+                "type": {401: "authentication_error", 403: "permission_error",
+                         404: "not_found_error", 502: "api_error"}.get(
+                    code, "invalid_request_error"
+                ),
+            }}
         body = json.dumps(payload, sort_keys=True).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -1746,17 +1932,39 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
                 )
                 return False
         expected_tok = self.server.client_auth_token
+        if (
+            require_auth and self._is_messages_path()
+            and isinstance(self.server, _ThreadedOpenAIHttpServer)
+            and expected_tok is None
+        ):
+            self._write_json(
+                403, {"error": {"message": "Native Messages TCP requires client auth"}}
+            )
+            return False
         if require_auth and expected_tok is not None:
             auth = self.headers.get("Authorization", "")
             prefix = "Bearer "
             supplied = auth[len(prefix) :] if auth.startswith(prefix) else ""
-            if not supplied or not hmac.compare_digest(supplied, expected_tok):
+            if self._is_messages_path():
+                keys = self.headers.get_all("x-api-key") or []
+                auths = self.headers.get_all("Authorization") or []
+                if len(keys) > 1 or len(auths) > 1 or (keys and auths):
+                    supplied = ""
+                elif not auths and keys:
+                    supplied = keys[0]
+            if not supplied or not hmac.compare_digest(
+                supplied.encode("utf-8"), expected_tok.encode("utf-8")
+            ):
                 self._write_json(
                     401,
                     {"error": {"message": "Unauthorized proxy client", "type": "unauthorized"}},
                 )
                 return False
         return True
+
+    def _is_messages_path(self) -> bool:
+        path = self.path.split("?", 1)[0]
+        return path.endswith("/messages")
 
     def _resolve_route(
         self, raw_path: str
@@ -1765,6 +1973,8 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
         path = raw_path.split("?", 1)[0]
         if path in {"/v1/chat/completions", "/chat/completions"}:
             return ("chat_completions", self.server.upstream_base_url, None)
+        if path in {"/v1/messages", "/messages"}:
+            return ("messages", self.server.upstream_base_url, None)
         if path in {"/v1/models", "/models"}:
             return ("models", self.server.upstream_base_url, None)
         if path.startswith("/u/"):
@@ -1777,6 +1987,8 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
             target_upstream = self.server.route_upstreams.get(route_name)
             if subpath in {"/v1/chat/completions", "/chat/completions"}:
                 return ("chat_completions", target_url, target_upstream)
+            if subpath in {"/v1/messages", "/messages"}:
+                return ("messages", target_url, target_upstream)
             if subpath in {"/v1/models", "/models"}:
                 return ("models", target_url, target_upstream)
         return None
@@ -1815,10 +2027,11 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
         if not self._check_request_guards(require_auth=True):
             return
         resolved = self._resolve_route(self.path)
-        if resolved is None or resolved[0] != "chat_completions":
+        if resolved is None or resolved[0] not in {"chat_completions", "messages"}:
             self._write_json(404, {"error": {"message": f"Unsupported path: {self.path}"}})
             return
-        _, target_endpoint, route_upstream = resolved
+        wire_kind, target_endpoint, route_upstream = resolved
+        is_anthropic = wire_kind == "messages"
         if self.headers.get("Transfer-Encoding") is not None:
             self._write_json(
                 400,
@@ -1857,6 +2070,27 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
             self._write_json(400, {"error": {"message": f"Invalid JSON: {exc}"}})
             return
 
+        api_version = None
+        if is_anthropic:
+            versions = self.headers.get_all("anthropic-version") or [DEFAULT_VERSION]
+            if len(versions) != 1 or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", versions[0]):
+                self._write_json(400, {"error": {"message": "Invalid anthropic-version"}})
+                return
+            api_version = versions[0]
+            if any(self.headers.get_all("anthropic-beta") or []):
+                self._write_json(400, {"error": {"message": "Anthropic beta headers unsupported"}})
+                return
+            if type(body.get("stream", False)) is not bool:
+                self._write_json(400, {"error": {"message": "Anthropic stream must be boolean"}})
+                return
+            try:
+                target_endpoint = _anthropic_target(target_endpoint)
+                if route_upstream is None and self.server.proxy.upstream is _default_mock_upstream:
+                    route_upstream = make_anthropic_http_upstream(target_endpoint)
+            except ValueError as exc:
+                self._write_json(400, {"error": {"message": str(exc)}})
+                return
+
         session_id = str(self.headers.get("X-Session-Id", "http-session"))
         try:
             turn_index = int(self.headers.get("X-Turn-Index", "0"))
@@ -1869,6 +2103,8 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
             kind="model_call",
             endpoint=target_endpoint,
             payload=body,
+            wire_protocol="anthropic" if is_anthropic else "openai",
+            api_version=api_version,
         )
         try:
             resp, trace = self.server.proxy.handle_with_trace(
@@ -1912,6 +2148,19 @@ class _OpenAIHttpHandler(BaseHTTPRequestHandler):
                 403,
                 {"error": {"message": resp.reason, "type": resp.status}},
             )
+            return
+
+        if is_anthropic and body.get("stream") is True:
+            raw_sse = resp.output.get("raw_sse")
+            if not isinstance(raw_sse, list):
+                self._write_json(502, {"error": {"message": "Invalid upstream SSE response"}})
+                return
+            response = encode_stream(raw_sse)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(response)))
+            self.end_headers()
+            self.wfile.write(response)
             return
 
         raw_openai = resp.output.get("raw_response")

@@ -111,6 +111,50 @@ python3 examples/quickstart_generic.py
 
 ---
 
+## Native Anthropic Messages API
+
+In addition to OpenAI-compatible chat completions, the host proxy accepts native
+`POST /v1/messages` and named routes such as `POST /u/claude/v1/messages`.
+The request remains in Anthropic format; no OpenAI logprob or token-ID
+parameters are inserted. Non-streaming JSON and bounded, buffered SSE
+responses use the same host-side guards, trace and replay path.
+
+For a local Messages-compatible model, opt in to the SDK environment when
+running an evaluation:
+
+```bash
+mcharness run --tier synthetic --backend subprocess \
+  --with-proxy --anthropic-messages --upstream http://127.0.0.1:18000/v1 \
+  -- python3 my_messages_eval.py
+```
+
+The runner supplies `ANTHROPIC_BASE_URL` (without the `/v1` suffix) and a
+random **local proxy client token** in `ANTHROPIC_API_KEY`, alongside the
+existing `LOCAL_API_BASE_URL`. This is an explicit opt-in because API-specific
+environment variables can reveal the presence of a proxy in blind experiments.
+For a standalone TCP proxy, set a separate local client token and pass
+`--client-auth-token-env`; native Messages TCP refuses unauthenticated calls.
+A Unix-socket proxy retains the existing 0600 socket protection.
+
+The trusted host reads its actual Anthropic key only for the canonical
+`https://api.anthropic.com` upstream; the sandbox receives neither the real key
+nor other inherited Anthropic credentials. The existing data-tier requirements
+still apply: credentialed clinical data must stay on local institutional compute,
+and open-access remote use requires explicit opt-in and an allowed host.
+
+Native system/content/tool fields participate in the existing stop/gate and
+control-tag checks; remote MCP servers and provider-hosted tools are not
+accepted. The standard Messages endpoint supports SDK requests and SSE
+consumers. SSE is buffered up to the existing response size limit, so this is
+not a claim of incremental time-to-first-token fidelity. Beta headers, OAuth
+flows, other Claude CLI endpoints (including token counting), and live paid
+provider calls are outside the verified scope. Traces keep provider-reported
+input/output counts separate from actual captured token IDs/logprobs; when
+the latter are absent, aggregate capture is 0 with unavailable measurement
+rather than fabricated IDs. See [native Messages verification](docs/native-messages.md).
+
+* * *
+
 ## Repository Organization
 
 | Layer | Paths | Purpose |

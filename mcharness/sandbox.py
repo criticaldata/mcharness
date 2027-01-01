@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -107,6 +108,15 @@ SAFE_BASE_ENV_KEYS: frozenset[str] = frozenset(
 def _validate_extra_env(profile: IsolationProfile) -> list[tuple[str, str]]:
     """Validate ``profile.extra_env`` against stealth, proxy, and delimiter rules."""
     validated: list[tuple[str, str]] = []
+    configured = dict(profile.extra_env)
+    local = configured.get("ANTHROPIC_BASE_URL", "")
+    native_proxy_env = (
+        re.fullmatch(r"http://127[.]0[.]0[.]1:[0-9]{1,5}", local) is not None
+        and 0 < int(local.rsplit(":", 1)[1]) <= 65535
+        and configured.get("LOCAL_API_BASE_URL") == local + "/v1"
+        and re.fullmatch(r"local_[A-Za-z0-9_-]{43}", configured.get("ANTHROPIC_API_KEY", ""))
+        is not None
+    )
     for key, val in profile.extra_env:
         if (
             not key
@@ -120,7 +130,14 @@ def _validate_extra_env(profile: IsolationProfile) -> list[tuple[str, str]]:
             raise ValueError(
                 f"extra_env value for {key!r} contains ',' which Apptainer --env splits on"
             )
-        if profile.stealth_scrub_env and any(
+        if key.upper() in {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"}:
+            # Only the paired local bridge and generated proxy client token may
+            # be set; real upstream credentials are never inserted here.
+            if not native_proxy_env or key not in {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"}:
+                raise ValueError(f"extra_env key {key!r} violates local Messages proxy policy")
+            if sum(k == key for k, _ in profile.extra_env) != 1:
+                raise ValueError(f"Duplicate local Messages proxy setting {key!r}")
+        elif profile.stealth_scrub_env and any(
             key.upper().startswith(prefix) for prefix in STEALTH_FORBIDDEN_ENV_PREFIXES
         ):
             raise ValueError(
