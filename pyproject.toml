@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mcharness"
-version = "0.1.0.post4"
+version = "0.1.0.post5"
 description = "Zero-dependency five-wall isolation, out-of-sandbox host interception, and provenance harness for reproducible LLM and agent evaluation."
 readme = "README.md"
 requires-python = ">=3.10"
