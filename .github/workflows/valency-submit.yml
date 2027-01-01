@@ -25,6 +25,11 @@ on:
         required: false
         default: false
         type: boolean
+      wait_for_review:
+        description: "After draft submission, wait up to 20m for Valency AI review and print findings summary"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -150,7 +155,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps({k: d.get(k) for k in ("status","work_id","submission_id","review_url","review_choice","title")}, indent=2))' "$sub_out"
               rm -f "$sub_out"
-              exit 0
+              break
             fi
             retry_flag="$(jq -r '.error.retry // false' "$sub_out" 2>/dev/null || echo false)"
             who_flag="$(jq -r '.error.who // ""' "$sub_out" 2>/dev/null || echo "")"
@@ -160,5 +165,64 @@ jobs:
               exit "$status"
             fi
             sleep 120
+            if [ "$attempt" -eq 3 ]; then
+              exit 75
+            fi
           done
-          exit 75
+
+      - name: Wait for Valency AI review and summarize findings
+        if: ${{ !inputs.check_token_only && inputs.wait_for_review && inputs.review_choice != 'neither' }}
+        working-directory: ${{ runner.temp }}/paper
+        env:
+          VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
+        run: |
+          set -euo pipefail
+          rev_dir="$(mktemp -d "${RUNNER_TEMP}/valency-reviews.XXXXXX")"
+          rs_status=0
+          valency reviews status --json --wait 20m > "$rev_dir/status.json" || rs_status=$?
+          python3 - "$rev_dir/status.json" "$rs_status" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          print("REVIEWS_STATUS_EXIT:", sys.argv[2])
+          print(json.dumps({k: data.get(k) for k in ("status", "target", "review_url", "message", "next", "who")}, indent=2))
+          PY
+          if [ "$rs_status" -eq 0 ]; then
+            ver_id="$(jq -r '.target.work_version_id // ""' "$rev_dir/status.json")"
+            sub_id="$(jq -r '.target.submission_id // ""' "$rev_dir/status.json")"
+            if [ -n "$ver_id" ]; then
+              valency reviews show --json --version "$ver_id" > "$rev_dir/review.json"
+            elif [ -n "$sub_id" ]; then
+              valency reviews show --json --submission "$sub_id" > "$rev_dir/review.json"
+            fi
+            if [ -f "$rev_dir/review.json" ]; then
+              python3 - "$rev_dir/review.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          summary = {
+              "counts": data.get("counts"),
+              "responses_pending": data.get("responses_pending"),
+              "items": [
+                  {
+                      "id": item.get("id"),
+                      "referee_type": item.get("referee_type"),
+                      "opinion": item.get("opinion"),
+                      "findings": [
+                          {
+                              "id": f.get("id"),
+                              "kind": f.get("kind"),
+                              "severity": f.get("severity"),
+                              "title": f.get("title"),
+                              "summary": f.get("summary") or f.get("body"),
+                              "response_state": f.get("response_state"),
+                          }
+                          for f in (item.get("findings") or [])
+                      ],
+                  }
+                  for item in (data.get("items") or [])
+              ],
+          }
+          print(json.dumps(summary, indent=2))
+          PY
+            fi
+          fi
+          rm -rf "$rev_dir"
