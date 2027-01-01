@@ -445,7 +445,7 @@ svg .hatch{fill:url(#hatchpat)}
         <text x="40" y="265" font-size="9.8" class="muted">Rootless Apptainer, Bubblewrap, or Docker with network off</text>
         <text x="40" y="282" font-size="9.8" class="muted">Read-only code and weights; host batch job logs hidden</text>
         <text x="40" y="299" font-size="9.8" class="muted">Drops Linux privileges and scrubs harness environment tells</text>
-        <text x="40" y="316" font-size="9.6" fill="#1B6CA8" font-weight="700">Presents ordinary local model API with zero audit markers</text>
+        <text x="40" y="316" font-size="9.6" fill="#1B6CA8" font-weight="700">Presents ordinary local model API with zero harness env markers</text>
         <line x1="186" y1="168" x2="186" y2="209" stroke="#191919" stroke-width="1.4" marker-end="url(#arr-ink-r)"/>
         <text x="194" y="193" font-size="9.6">launch check</text>
       </g>
@@ -650,7 +650,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
 
         <polyline points="532,170 594,124 628,124" fill="none" stroke="#1B6CA8" stroke-width="1.8" marker-end="url(#arr-blue-r)"/>
         <rect x="548" y="106" width="76" height="14" rx="2" fill="#ffffff"/>
-        <text x="586" y="117" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1B6CA8">strips logprobs</text>
+        <text x="586" y="117" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1B6CA8">logs logprobs</text>
 
         <polyline points="586,336 604,356 628,356" fill="none" stroke="#1F8F82" stroke-width="1.8" marker-end="url(#arr-teal-r)"/>
         <rect x="564" y="362" width="60" height="14" rx="2" fill="#ffffff"/>
@@ -880,7 +880,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   <figcaption id="fig6-cap"><b>Fig. 7 | Empirically measured component latencies.</b> Median and IQR measured against an in-memory local HTTP model stub so GPU inference variance is excluded (<a href="https://github.com/python/cpython/releases/tag/v3.14.4" target="_blank" rel="noopener">Python 3.14.4</a>, <a href="https://github.com/containers/bubblewrap/releases/tag/v0.11.1" target="_blank" rel="noopener">Bubblewrap 0.11.1</a>).</figcaption>
   </figure>
   <div class="cards" id="s6-cards">
-    <div class="card"><b>&lt; 0.5% overhead</b>1.18 ms live Unix-socket interception versus hundreds of ms for vLLM token generation.</div>
+    <div class="card"><b>&lt; 0.25% at 500 ms</b>1.18 ms live Unix-socket interception (&lt; 1.2% at 100 ms) versus vLLM token generation.</div>
     <div class="card"><b>Deterministic replay</b>0.77 ms SHA-256 disk cache hits eliminate redundant GPU spend across reruns.</div>
     <div class="card"><b>148 offline tests</b>98.2% combined line and branch coverage across 19 test modules in 4.1 seconds.</div>
     <div class="card"><b>Zero PyPI runtime</b>Installs cleanly inside any benchmark virtual environment without package conflicts.</div>
