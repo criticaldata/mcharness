@@ -309,15 +309,15 @@ def build_answers(
                 ["antigravity", "gemini", "google"],
                 ["gemini", "pro", "ultra", "4"],
                 (
-                    "Google Antigravity (Gemini 4 Neon, effort: XHigh/High; "
+                    "Google Antigravity (Gemini 4 Neon, effort: Extra/High; "
                     "Gemini 4 Carbon, effort: High)"
                 ),
                 gemini_roles,
             ),
             build_ai_entry(
                 ["claude code", "claude", "anthropic"],
-                ["opus"],
-                "Claude Code (Claude Opus 5.6, effort: Medium/Max)",
+                ["opus", "fable"],
+                "Claude (Claude Opus 5.6, effort: Medium/Max; Claude Fable 5.2, effort: Max)",
                 claude_roles,
             ),
             build_ai_entry(
