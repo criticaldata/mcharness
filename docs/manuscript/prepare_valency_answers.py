@@ -18,8 +18,9 @@ from typing import Any
 
 
 def _norm(text: str) -> str:
+    cleaned = (text or "").replace("\u0131", "i").replace("\u0130", "i")
     return "".join(
-        ch for ch in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(ch)
+        ch for ch in unicodedata.normalize("NFKD", cleaned) if not unicodedata.combining(ch)
     ).lower().strip()
 
 
@@ -43,6 +44,14 @@ def build_answers(
         for name, addr in extra_emails.items():
             if addr and "@" in str(addr):
                 known_emails[_norm(name)] = str(addr).strip()
+
+    # Map historical/abbreviated author keys if present in COAUTHOR_EMAILS_JSON
+    for alias, canonical in (
+        ("Kaan Alp Kara", "Kaan Alp Karamanlı"),
+        ("Max Lange", "Maximin Lange"),
+    ):
+        if _norm(canonical) not in known_emails and _norm(alias) in known_emails:
+            known_emails[_norm(canonical)] = known_emails[_norm(alias)]
 
     submitter_email: str | None = None
     for pool_key in ("authors", "book"):
