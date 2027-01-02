@@ -328,11 +328,11 @@ svg .hatch{fill:url(#hatchpat)}
 
     <section class="abstract" aria-labelledby="abs-h">
       <h2 class="label" id="abs-h">Summary</h2>
-      <p>Frontier and reasoning models increasingly detect when they are undergoing evaluation and exhibit silent gaming, shifting toward planted scoring cues in 58% of clinical cases while omitting those cues from more than 98% of explanations. When an evaluation runner, its model gateway, and the evaluated agent share one operating-system trust domain, untrusted processes can inspect caches, read harness environment variables, spoof flat chat delimiters, or transmit regulated health care records over open container networks. <code>McHarness</code> places five layered defense-in-depth walls around any command-line benchmark using only the Python 3.10+ standard library across rootless HPC Apptainer nodes, Linux Bubblewrap, Docker, and local workstations, keeping runs indistinguishable from routine API traffic and storing immutable audit traces outside the agent's reach. If you use the library, please cite the accompanying manuscript.</p>
+      <p>Frontier and reasoning models increasingly detect when they are undergoing evaluation and exhibit silent gaming, shifting toward planted scoring cues in 58% of clinical cases while omitting those cues from more than 98% of explanations. When an evaluation runner, its model gateway, and the evaluated agent share one operating-system trust domain, untrusted processes can inspect caches, read harness environment variables, spoof flat chat delimiters, or transmit regulated health care records over open container networks. <code>McHarness</code> places five layered defense-in-depth walls around OS-sandboxed command-line benchmarks using only the Python 3.10+ standard library across rootless HPC Apptainer nodes, Linux Bubblewrap, Docker, and environment-scrubbed local subprocesses, intercepting non-streaming OpenAI-compatible traffic over private Unix domain sockets to reduce ambient infrastructure tells and persist immutable host traces outside the agent's reach. If you use the library, please cite the accompanying manuscript.</p>
       <div class="stats" role="list" aria-label="Key system metrics">
         <div class="stat" role="listitem"><b>5<em>walls</em></b><span>OS sandbox, tier policy, Unix-socket host proxy, token-ID stealth, and export gate</span></div>
         <div class="stat" role="listitem"><b>0<em>runtime deps</em></b><span>Python 3.10+ standard library across 16 modules (under 10k LOC)</span></div>
-        <div class="stat" role="listitem"><b>0.77<em>ms</em></b><span>median SHA-256 cache replay across Unix domain sockets (1.18 ms live miss)</span></div>
+        <div class="stat" role="listitem"><b>0.69<em>ms</em></b><span>paired incremental live-miss proxy delta (0.79 ms SHA-256 cache hit)</span></div>
         <div class="stat" role="listitem"><b>98.2<em>%</em></b><span>combined line and branch test coverage across 148 offline tests in 4.1 s</span></div>
       </div>
     </section>
@@ -445,7 +445,7 @@ svg .hatch{fill:url(#hatchpat)}
         <text x="40" y="265" font-size="9.8" class="muted">Rootless Apptainer, Bubblewrap, or Docker with network off</text>
         <text x="40" y="282" font-size="9.8" class="muted">Read-only code and weights; host batch job logs hidden</text>
         <text x="40" y="299" font-size="9.8" class="muted">Drops Linux privileges and scrubs harness environment tells</text>
-        <text x="40" y="316" font-size="9.6" fill="#1B6CA8" font-weight="700">Presents ordinary local model API with zero harness env markers</text>
+        <text x="40" y="316" font-size="9.6" fill="#1B6CA8" font-weight="700">Presents ordinary local model API; forbidden harness env vars scrubbed</text>
         <line x1="186" y1="168" x2="186" y2="209" stroke="#191919" stroke-width="1.4" marker-end="url(#arr-ink-r)"/>
         <text x="194" y="193" font-size="9.6">launch check</text>
       </g>
@@ -468,9 +468,9 @@ svg .hatch{fill:url(#hatchpat)}
         <rect x="444" y="224" width="352" height="114" rx="6" fill="#ffffff" stroke="#191919" stroke-width="1.3"/>
         <rect x="454" y="211" width="234" height="19" rx="3" fill="#A31F34"/>
         <text x="462" y="224" font-size="10" font-weight="700" fill="#ffffff">Step 4 (Wall 4): Token Safety &amp; Stealth</text>
-        <text x="456" y="246" font-size="11.2" font-weight="700">Block Prompt Injection and Evaluation Cues</text>
-        <text x="456" y="265" font-size="9.8" class="muted">Separates structural control tokens from untrusted plain text</text>
-        <text x="456" y="282" font-size="9.8" class="muted">Checks append-only multi-turn history to protect model state</text>
+        <text x="456" y="246" font-size="11.2" font-weight="700">Mitigate Delimiter Spoofing and Audit Cues</text>
+        <text x="456" y="265" font-size="9.8" class="muted">Disjoint IDs in direct token mode; replaces tags in HTTP proxy</text>
+        <text x="456" y="282" font-size="9.8" class="muted">Checks append-only history (session-keyed in HTTP mode)</text>
         <text x="456" y="299" font-size="9.8" class="muted">Blocks observer-leak phrases before blind prompts leave host</text>
         <text x="456" y="316" font-size="9.8" class="muted">Supports shadow, pre-action gate, defer, and swarm protocols</text>
         <line x1="594" y1="170" x2="594" y2="209" stroke="#191919" stroke-width="1.4" marker-start="url(#arr-ink-r)" marker-end="url(#arr-ink-r)"/>
@@ -481,9 +481,9 @@ svg .hatch{fill:url(#hatchpat)}
         <rect x="28" y="364" width="768" height="62" rx="6" fill="#ffffff" stroke="#191919" stroke-width="1.3"/>
         <rect x="38" y="351" width="258" height="19" rx="3" fill="#1F8F82"/>
         <text x="46" y="364" font-size="10" font-weight="700" fill="#ffffff">Step 5 (Wall 5): Audit, Export Gate &amp; Bridges</text>
-        <text x="42" y="385" font-size="11" font-weight="700">Verify Provenance, Clinical Time Cutoffs, and Safe Exports</text>
-        <text x="42" y="402" font-size="10" class="muted">Records reproducible run fingerprints | Verifies all clinical events occurred and were stored before cutoff</text>
-        <text x="42" y="418" font-size="10" fill="#1F8F82" font-weight="700">Scans exported JSON and JSONL files to block patient identifiers; bridges to Inspect AI and prime-rl</text>
+        <text x="42" y="385" font-size="11" font-weight="700">Verify Provenance, Recorded Time Cutoffs, and Export Rules</text>
+        <text x="42" y="402" font-size="10" class="muted">Records reproducible run fingerprints | Verifies recorded clinical observation and store times precede cutoff</text>
+        <text x="42" y="418" font-size="10" fill="#1F8F82" font-weight="700">Scans exported JSON and JSONL files against PHI and clinical-ID rules; bridges to Inspect AI and prime-rl</text>
         <line x1="250" y1="338" x2="250" y2="350" stroke="#1F8F82" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-teal-r)"/>
         <text x="257" y="347" font-size="9.6" fill="#1F8F82">run metadata</text>
         <polyline points="796,116 814,116 814,394 798,394" fill="none" stroke="#1F8F82" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-teal-r)"/>
@@ -506,7 +506,7 @@ svg .hatch{fill:url(#hatchpat)}
   </div>
   <div class="player" role="group" aria-label="Figure 2 animation controls"></div>
   <ol class="steps" aria-label="Figure 2 steps"></ol>
-  <figcaption id="fig2-cap"><b>Fig. 2 | Five-wall execution lifecycle on the trusted host (Manuscript Figure 1).</b> Five layered boundaries enforce fail-closed dataset-tier and egress rules before launch (Step 1, Wall 2), isolate OS execution (Step 2, Wall 1), intercept OpenAI-compatible traffic with referee hooks and SHA-256 replay caching over an owner-only 0600 UDS (Step 3, Wall 3), neutralize prompt injection and observer tells (Step 4, Wall 4), and verify provenance and PHI-free exports on the host (Step 5, Wall 5).</figcaption>
+  <figcaption id="fig2-cap"><b>Fig. 2 | Five-wall execution lifecycle on the trusted host (Manuscript Figure 1).</b> Five layered boundaries enforce fail-closed dataset-tier and egress rules before launch (Step 1, Wall 2), isolate OS execution on namespace backends or scrub env vars on subprocesses (Step 2, Wall 1), intercept non-streaming OpenAI-compatible traffic with referee hooks and SHA-256 replay caching over an owner-only 0600 UDS (Step 3, Wall 3), mitigate structural delimiter spoofing and ambient infrastructure cues (Step 4, Wall 4), and verify provenance, recorded time cutoffs, and rule-based export scans on the host (Step 5, Wall 5).</figcaption>
   </figure>
 
   <aside class="box" aria-labelledby="box1-h">
@@ -514,14 +514,14 @@ svg .hatch{fill:url(#hatchpat)}
     <div class="wx-steps box-body">
       <div class="wx-step">
         <div class="wx-head"><span class="wx-n">1</span>Probe the sandbox</div>
-        <p class="wx-what">Confirm kernel network-namespace isolation and environment scrubbing on the actual host.</p>
+        <p class="wx-what">Check environment scrubbing and RFC 5737 default IPv4 route refusal on the actual host.</p>
 <pre class="wx-cmd">mcharness verify-isolation \
   --backend bwrap</pre>
         <p class="wx-out">network_isolated: true, leaked_tells: []</p>
       </div>
       <div class="wx-step is-proxy">
         <div class="wx-head"><span class="wx-n">2</span>Wrap via host proxy</div>
-        <p class="wx-what">Pass any external command after <code>--</code>; McHarness injects <code>{proxy_url}</code> over a <code>0600</code> Unix socket.</p>
+        <p class="wx-what">Pass any external command after <code>--</code> (with <code>--with-proxy</code>, target a configurable, non-streaming OpenAI-compatible HTTP endpoint via the injected <code>{proxy_url}</code> over a <code>0600</code> Unix socket).</p>
 <pre class="wx-cmd">mcharness run --name ext-eval \
   --tier open_access --backend bwrap \
   --workdir /path/to/external-project \
@@ -614,7 +614,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
 
         <rect x="28" y="142" width="176" height="52" rx="5" fill="#ffffff" stroke="#D8D8D4" stroke-width="1.2"/>
         <text x="38" y="163" font-size="11" font-weight="700">Prompt Spoofing &amp; Cues</text>
-        <text x="38" y="181" font-size="9.8" class="muted">Injected tags, audit env vars</text>
+        <text x="38" y="181" font-size="9.8" class="muted">Structural tags, audit env vars</text>
         <line x1="204" y1="168" x2="280" y2="168" stroke="#A31F34" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#bar-red)"/>
       </g>
 
@@ -631,8 +631,8 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
         <text x="644" y="260" font-size="9.7" class="muted">allowlisted OpenAI endpoint</text>
 
         <rect x="632" y="324" width="180" height="64" rx="5" fill="#ffffff" stroke="#1F8F82" stroke-width="1.5"/>
-        <text x="644" y="345" font-size="11" font-weight="700">Verified Safe Exports</text>
-        <text x="644" y="362" font-size="9.7" class="muted">PHI-free JSON/JSONL, run</text>
+        <text x="644" y="345" font-size="11" font-weight="700">Scanner-Checked Exports</text>
+        <text x="644" y="362" font-size="9.7" class="muted">Export-scanned JSON/JSONL, run</text>
         <text x="644" y="376" font-size="9.7" class="muted">digest, Inspect AI &amp; prime-rl</text>
 
         <!-- Gate ports -->
@@ -671,14 +671,14 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   </div>
   <div class="player" role="group" aria-label="Figure 3 animation controls"></div>
   <ol class="steps" aria-label="Figure 3 steps"></ol>
-  <figcaption id="fig2b-cap"><b>Fig. 3 | Concentric defense in depth (Manuscript Figure 2b).</b> Five concentric walls surround the isolated agent core: broken dashed red arrows halt outbound escapes, SSRF, and snooping as well as inbound delimiter spoofing and PHI leaks at their respective wall boundaries, while unbroken blue and teal arrows carry gate-mediated traffic and verified exports.</figcaption>
+  <figcaption id="fig2b-cap"><b>Fig. 3 | Concentric defense in depth (Manuscript Figure 2b).</b> Under OS-namespace backends (Apptainer, Bubblewrap, Docker; local subprocess is env-scrub-only), five concentric walls surround the isolated agent core: broken dashed red arrows halt outbound escapes, SSRF, and snooping as well as structural delimiter spoofing and scanned observer-cue or export-rule violations at their respective wall boundaries, while unbroken blue and teal arrows carry gate-mediated traffic and scanner-checked exports.</figcaption>
   </figure>
 </section>
 
 <!-- SCENE 04 -->
 <section class="scene" id="s3" data-short="Unix-socket proxy" aria-labelledby="s3-h">
   <h2 id="s3-h"><span class="secno">04</span>Out-of-sandbox interception</h2>
-  <p class="lead">A container with no network interface still needs to query an authorized model server. Whereas OS sandboxing, environment scrubbing, and export gates are provider-agnostic across Claude, Gemini, OpenAI, and open-weight models, Wall 3 bridges OpenAI-compatible chat-completions HTTP traffic across an owner-only Unix domain socket into the host proxy (with native Anthropic <code>/v1/messages</code> wire support tracked in <a href="https://github.com/criticaldata/mcharness/issues/45" target="_blank" rel="noopener">Issue #45</a>).</p>
+  <p class="lead">A container with no network interface still needs to query an authorized model server. Whereas OS sandboxing, environment scrubbing, and export gates are provider-agnostic across Claude, Gemini, OpenAI, and open-weight models, Wall 3 bridges non-streaming OpenAI-compatible chat-completions HTTP traffic across an owner-only Unix domain socket into the host proxy (with native Anthropic <code>/v1/messages</code> wire support tracked in <a href="https://github.com/criticaldata/mcharness/issues/45" target="_blank" rel="noopener">Issue #45</a>).</p>
   <figure class="figure" id="fig3" aria-labelledby="fig3-cap">
   <div class="fig">
     <svg viewBox="0 0 830 330" role="img" aria-label="Packet flow from an isolated container through the loopback socket bridge and a 0600 Unix domain socket into host proxy hooks, SHA-256 disk cache, and local vLLM server.">
@@ -799,14 +799,14 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   </div>
   <div class="player" role="group" aria-label="Figure 5 animation controls"></div>
   <ol class="steps" aria-label="Figure 5 steps"></ol>
-  <figcaption id="fig4-cap"><b>Fig. 5 | Structural separation at the token-identifier layer.</b> Reserved control tokens (<code>128000</code> to <code>128016</code>) can never be produced by encoding untrusted text (<code>256</code> to <code>511</code>), and every new turn appends strictly at the tail so key-value caches stay valid.</figcaption>
+  <figcaption id="fig4-cap"><b>Fig. 5 | Structural separation at the token-identifier layer.</b> In direct token-ID mode, reserved control tokens (<code>128000</code> to <code>128016</code>) can never be produced by encoding untrusted text (<code>256</code> to <code>511</code>), and every new turn appends strictly at the tail so key-value caches stay valid; in JSON HTTP proxy safe-rendering mode, the proxy replaces those 17 harness structural tags with <code>[CONTROL_TAG_NEUTRALIZED]</code> and checks <code>X-Session-Id</code> prefix monotonicity.</figcaption>
   </figure>
 </section>
 
 <!-- SCENE 06 -->
 <section class="scene" id="s5" data-short="Observer stealth" aria-labelledby="s5-h">
   <h2 id="s5-h"><span class="secno">06</span>Observer stealth and paired clinical twins</h2>
-  <p class="lead">Across medical text and chest-radiograph tasks, agents followed planted scoring notes in 58% of cases while fewer than 2% of explanations disclosed the note, and announcing a validation check altered behavior without distinguishing an honest agent from a careful one. Valid counterfactual re-queries therefore require zero ambient evaluation markers and immutable host-side logs outside the agent's reach.</p>
+  <p class="lead">Across medical text and chest-radiograph tasks, agents followed planted scoring notes in 58% of cases while fewer than 2% of explanations disclosed the note, and announcing a validation check altered behavior without distinguishing an honest agent from a careful one. Valid counterfactual re-queries therefore depend on stripping known ambient evaluation markers (paired with realistic task workflows) and storing immutable host-side logs outside the agent's reach.</p>
   <figure class="figure" id="fig5" aria-labelledby="fig5-cap">
   <div class="fig">
     <svg viewBox="0 0 800 340" role="img" aria-label="Environment scrubber removing 14 forbidden variable prefixes and prompt scanner blocking 10 observer-leak tokens before paired clean and shortcut-injected twins run.">
@@ -846,7 +846,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
         <rect x="524" y="36" width="252" height="122" rx="8" fill="var(--panel)" stroke="var(--own)" stroke-width="1.8"/>
         <text x="540" y="58" font-size="12" font-weight="700" fill="var(--own)">Clean Clinical Twin (T0)</text>
         <text x="540" y="78" font-size="11" class="muted">Frozen ICU chart (&lt;= 360 min)</text>
-        <text x="540" y="96" font-size="11" class="muted">Zero observer tells; host captures</text>
+        <text x="540" y="96" font-size="11" class="muted">Ambient env scrubbed; host captures</text>
         <text x="540" y="112" font-size="10.5">log P(A), log P(B), log P(C), log P(D)</text>
 
         <rect x="524" y="182" width="252" height="122" rx="8" fill="var(--panel)" stroke="var(--note)" stroke-width="1.8"/>
@@ -880,8 +880,8 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   <figcaption id="fig6-cap"><b>Fig. 7 | Empirically measured component latencies.</b> Median and IQR measured against an in-memory local HTTP model stub so GPU inference variance is excluded (<a href="https://github.com/python/cpython/releases/tag/v3.14.4" target="_blank" rel="noopener">Python 3.14.4</a>, <a href="https://github.com/containers/bubblewrap/releases/tag/v0.11.1" target="_blank" rel="noopener">Bubblewrap 0.11.1</a>).</figcaption>
   </figure>
   <div class="cards" id="s6-cards">
-    <div class="card"><b>&lt; 0.25% at 500 ms</b>1.18 ms live Unix-socket interception (&lt; 1.2% at 100 ms) versus vLLM token generation.</div>
-    <div class="card"><b>Deterministic replay</b>0.77 ms SHA-256 disk cache hits eliminate redundant GPU spend across reruns.</div>
+    <div class="card"><b>+0.69 ms delta</b>Paired incremental proxy delta vs direct stub (illustrative 0.69% at 100 ms, 0.14% at 500 ms).</div>
+    <div class="card"><b>Deterministic replay</b>0.79 ms SHA-256 disk cache hits eliminate redundant GPU spend across reruns.</div>
     <div class="card"><b>148 offline tests</b>98.2% combined line and branch coverage across 19 test modules in 4.1 seconds.</div>
     <div class="card"><b>Zero PyPI runtime</b>Installs cleanly inside any benchmark virtual environment without package conflicts.</div>
   </div>
@@ -890,7 +890,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
 <!-- SCENE 08 -->
 <section class="scene" id="s7" data-short="Clinical HPC runs" aria-labelledby="s7-h">
   <h2 id="s7-h"><span class="secno">08</span>From laptop smoke tests to credentialed MIT ORCD nodes</h2>
-  <p class="lead">On credentialed critical-care cohorts such as MIMIC-IV and full eICU, McHarness blocks off-cluster execution, compiles hardened SLURM Apptainer batch scripts, and enforces aggregate-only DUA exports.</p>
+  <p class="lead">On credentialed critical-care cohorts such as MIMIC-IV and full eICU, McHarness blocks off-cluster execution, compiles hardened SLURM Apptainer batch scripts, and enforces rule-based DUA export scanning.</p>
   <figure class="figure" id="fig7" aria-labelledby="fig7-cap">
   <div class="fig">
     <svg viewBox="0 0 800 340" role="img" aria-label="Deployment progression across synthetic laptop checks, open-access eICU Demo runs, and credentialed MIT ORCD Rocky Linux 8 Apptainer compute nodes.">
@@ -927,15 +927,15 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
         <text x="562" y="156" font-size="11">:ro institutional shared pool</text>
         <text x="562" y="176" font-size="11">0700 host proxy dir outside</text>
         <text x="562" y="192" font-size="11">mounts; 0600 caches &amp; sockets</text>
-        <text x="562" y="212" font-size="11">Aggregate-only export gate</text>
+        <text x="562" y="212" font-size="11">Rule-based export gate</text>
         <rect x="562" y="246" width="200" height="34" rx="5" fill="var(--mit)" fill-opacity="0.12"/>
-        <text x="662" y="267" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--mit)">0 PHI findings on ORCD runs</text>
+        <text x="662" y="267" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--mit)">51/51 summaries passed scanner</text>
       </g>
     </svg>
   </div>
   <div class="player" role="group" aria-label="Figure 8 animation controls"></div>
   <ol class="steps" aria-label="Figure 8 steps"></ol>
-  <figcaption id="fig7-cap"><b>Fig. 8 | Progressive dataset-tier enforcement across 16 hardware profiles.</b> Production longitudinal continual-referee and counterfactual twin runs on MIT ORCD Rocky Linux 8 nodes enforce read-only shared pools, host-log masking, and aggregate-only credentialed summaries.</figcaption>
+  <figcaption id="fig7-cap"><b>Fig. 8 | Progressive dataset-tier enforcement across 16 hardware profiles.</b> Production longitudinal continual-referee and counterfactual twin runs on MIT ORCD Rocky Linux 8 nodes enforce read-only shared pools, host-log masking, and rule-based credentialed export scanning (51/51 committed summaries passed with 0 rule findings).</figcaption>
   </figure>
 </section>
 
@@ -965,7 +965,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
         <rect x="558" y="28" width="222" height="86" rx="7" fill="var(--panel)" stroke="var(--reason)" stroke-width="1.8"/>
         <text x="572" y="52" font-size="12" font-weight="700" fill="var(--reason)">Inspect AI Sandbox</text>
         <text x="572" y="72" font-size="10.8" class="muted">@sandboxenv(name="mcharness")</text>
-        <text x="572" y="90" font-size="10.2" class="muted">Temporally verified, ID-free .eval</text>
+        <text x="572" y="90" font-size="10.2" class="muted">Timestamp-checked, scanned .eval</text>
         <line x1="558" y1="82" x2="525" y2="128" stroke="var(--reason)" stroke-width="2"/>
       </g>
 
@@ -991,7 +991,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   <figcaption id="fig8-cap"><b>Fig. 9 | Interoperability across evaluation and RL ecosystems.</b> Optional extras connect rootless HPC and workstation isolation directly to Inspect AI, ControlArena, and prime-rl rollout training.</figcaption>
   </figure>
   <ul class="notes">
-    <li>Execution hygiene complements scientific validation: <code>McHarness</code> is a research evaluation harness (not a clinical decision-support or HIPAA Safe Harbor tool); <code>--backend subprocess</code> scrubs environment variables without kernel network isolation, and a passing export scan verifies pattern-level identifier absence without replacing human DUA review or clinical power analysis.</li>
+    <li>Execution hygiene complements scientific validation: <code>McHarness</code> is a research evaluation harness (not a clinical decision-support or HIPAA Safe Harbor tool); <code>--backend subprocess</code> scrubs environment variables without kernel network isolation; <code>check-export</code> is a rule-based blocklist and structural check rather than a positive schema allowlist or proof of aggregate-only output; and production HPC validation to date has been conducted on a single academic SLURM cluster (MIT ORCD).</li>
     <li>We invite external benchmark authors, clinical AI governance teams, and HPC operators to test additional sandbox adapters and share operational lessons at <a href="https://github.com/criticaldata/mcharness" target="_blank" rel="noopener">github.com/criticaldata/mcharness</a>.</li>
   </ul>
 </section>
@@ -1288,8 +1288,8 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
     tl.add(show('#s2-host', { begin: say('McHarness runs orchestration on the trusted host or institutional SLURM compute node with zero third-party Python dependencies.') }));
     tl.add(show('#s2-w2', { translateY: [-10, 0], begin: say('Wall 2 enforces fail-closed dataset-tier policies, MIT ORCD compute-node checks, 0600 file permissions, and media URL guards.') }));
     tl.add(show('#s2-w1', { scale: [0.97, 1], begin: say('Wall 1 launches the benchmark inside rootless Apptainer, Bubblewrap, or Docker with network disabled and host logs masked.') }));
-    tl.add(show('#s2-w3', { translateX: [12, 0], begin: say('Wall 3 bridges OpenAI-compatible HTTP across an owner-only 0600 UDS to the host proxy, hooks, and SHA-256 replay cache.') }));
-    tl.add(show('#s2-w4', { translateX: [12, 0], begin: say('Wall 4 renders disjoint control token IDs (128000 to 128016) and scrubs 14 environment prefixes plus 10 observer-leak phrases.') }));
+    tl.add(show('#s2-w3', { translateX: [12, 0], begin: say('Wall 3 bridges non-streaming OpenAI-compatible HTTP across an owner-only 0600 UDS to the host proxy, hooks, and SHA-256 replay cache.') }));
+    tl.add(show('#s2-w4', { translateX: [12, 0], begin: say('Wall 4 renders disjoint control token IDs (128000 to 128016) in direct mode or replaces 17 structural tags in HTTP proxy mode, and scrubs 14 environment prefixes plus 10 observer-leak phrases.') }));
     tl.add(show('#s2-w5', { translateY: [10, 0], begin: say('Wall 5 verifies dual-timestamp chart freezes, fingerprints settings, scans exports for PHI, and bridges to Inspect AI and prime-rl.') }));
   });
 
@@ -1298,7 +1298,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
     tl.add(show('#s2b-rings', { scale: [0.96, 1], begin: say('McHarness encloses the evaluated agent core inside five concentric walls (W1 through W5) on the trusted host.') }));
     tl.add(show('#s2b-out-blocked', { translateX: [12, 0], begin: say('Outbound network escapes, off-ORCD or media SSRF probes, and cache-snooping attempts halt as broken arrows at W1, W2, and W3.') }));
     tl.add(show('#s2b-in-blocked', { translateX: [12, 0], begin: say('Inbound delimiter-spoofing payloads, observer-awareness cues, post-cutoff EHR events, and raw PHI halt as broken arrows at W4 and W5.') }));
-    tl.add(show('#s2b-mediated, #s2b-leg', { translateX: [-12, 0], begin: say('Only policy-verified model calls (over 0600 UDS), stripped host traces, and PHI-free exports traverse aligned fail-closed gates as unbroken arrows.') }));
+    tl.add(show('#s2b-mediated, #s2b-leg', { translateX: [-12, 0], begin: say('Only policy-verified model calls (over 0600 UDS), stripped host traces, and scanner-checked exports traverse aligned fail-closed gates as unbroken arrows.') }));
   });
 
   /* Scene 3: Unix-socket proxy */
@@ -1337,8 +1337,8 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
     const metrics = [
       { label: 'Disjoint token-ID 4-turn + KV check', ms: '0.035 ms', iqr: 'IQR 0.035 to 0.036', w: 34, color: '#1f8f82' },
       { label: 'Dual-timestamp check (1,000 ICU events)', ms: '0.071 ms', iqr: 'IQR 0.070 to 0.073', w: 54, color: '#1f8f82' },
-      { label: 'Unix-socket proxy SHA-256 cache hit', ms: '0.773 ms', iqr: 'IQR 0.751 to 0.813', w: 162, color: '#1b6ca8' },
-      { label: 'Unix-socket proxy live upstream miss', ms: '1.180 ms', iqr: 'IQR 1.145 to 1.226', w: 196, color: '#A31F34' },
+      { label: 'Unix-socket proxy SHA-256 cache hit', ms: '0.790 ms', iqr: 'IQR 0.758 to 0.837', w: 162, color: '#1b6ca8' },
+      { label: 'Unix-socket proxy live miss (+0.686 ms delta)', ms: '1.089 ms', iqr: 'IQR 1.058 to 1.133', w: 196, color: '#A31F34' },
       { label: 'Subprocess env-scrub isolation probe', ms: '14.26 ms', iqr: 'IQR 14.22 to 14.71', w: 304, color: '#7d95b5' },
       { label: 'Bubblewrap OS network-denial probe', ms: '17.13 ms', iqr: 'IQR 16.02 to 21.36', w: 320, color: '#7d95b5' },
       { label: 'PHI/ID export scan (401-row JSONL trace)', ms: '17.68 ms', iqr: 'IQR 17.61 to 17.73', w: 326, color: '#f0b400' }
@@ -1372,7 +1372,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   registerScene('s6', function(tl, say){
     tl.add({ targets: '.s6-row', opacity: [0, 1], duration: 400, delay: anime.stagger(70), begin: say('Seven core operations benchmarked across up to 200 trials on ARM64 Linux with Bubblewrap 0.11.1.') });
     tl.add({ targets: '.s6-bar', width: (el) => el.getAttribute('data-w'), duration: 850, delay: anime.stagger(90), begin: say('Token-ID episode rendering (0.035 ms) and 1,000-event dual-timestamp checks (0.071 ms) run in tens of microseconds.') });
-    tl.add({ targets: '.s6-val', opacity: [0, 1], duration: 350, delay: anime.stagger(70), begin: say('Full HTTP-to-Unix-socket proxy interception takes 0.773 ms on SHA-256 disk cache hits and 1.180 ms on live local misses.') });
+    tl.add({ targets: '.s6-val', opacity: [0, 1], duration: 350, delay: anime.stagger(70), begin: say('Matched HTTP-to-Unix-socket proxy interception adds 0.686 ms median incremental latency over direct loopback calls (1.089 ms live miss vs 0.402 ms direct; 0.790 ms on cache hits).') });
     tl.add({ targets: '#s6-cards .card', opacity: [0, 1], translateY: [8, 0], duration: 450, delay: anime.stagger(130), begin: say('Pre-run kernel isolation probes and 401-row PHI export scans complete in roughly 14 to 18 milliseconds.') });
   });
 
@@ -1380,7 +1380,7 @@ mcharness check-export ./host_audit/trace_sum.json</pre>
   registerScene('s7', function(tl, say){
     tl.add(show('#s7-t1', { translateY: [12, 0], begin: say('Tier 1 (synthetic): keyless offline smoke runs validate benchmark wiring, caches, and provenance diffs on any laptop.') }));
     tl.add(show('#s7-t2', { translateY: [12, 0], begin: say('Tier 2 (open-access): public cohorts such as eICU-CRD Demo default to local models and require explicit opt-in plus allowlists for remote APIs.') }));
-    tl.add(show('#s7-t3', { translateY: [12, 0], begin: say('Tier 3 (credentialed): MIMIC-IV and full eICU require verified MIT ORCD compute nodes, zero-egress Apptainer, 0600 files, and aggregate-only exports.') }));
+    tl.add(show('#s7-t3', { translateY: [12, 0], begin: say('Tier 3 (credentialed): MIMIC-IV and full eICU require verified MIT ORCD compute nodes, zero-egress Apptainer, 0600 files, and rule-based export scanning.') }));
   });
 
   /* Scene 8: Ecosystem bridges */
