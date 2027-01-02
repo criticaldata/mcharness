@@ -30,6 +30,11 @@ on:
         required: false
         default: true
         type: boolean
+      fetch_review_version_id:
+        description: "Read-only: fetch full sanitized Valency review JSON for an existing work_version_id without submitting"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -55,7 +60,7 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
-        if: ${{ !inputs.check_token_only }}
+        if: ${{ !inputs.check_token_only && inputs.fetch_review_version_id == '' }}
 
       - name: Install valency CLI
         if: ${{ !inputs.check_token_only }}
@@ -69,8 +74,31 @@ jobs:
           echo "$VALENCY_INSTALL_DIR" >> "$GITHUB_PATH"
           "$VALENCY_INSTALL_DIR/valency" --version
 
+      - name: Fetch existing Valency review (read-only)
+        if: ${{ !inputs.check_token_only && inputs.fetch_review_version_id != '' }}
+        shell: bash
+        env:
+          VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
+          FETCH_VERSION_ID: ${{ inputs.fetch_review_version_id }}
+        run: |
+          set -euo pipefail
+          rev_dir="$(mktemp -d "${RUNNER_TEMP}/valency-reviews.XXXXXX")"
+          valency reviews show --json --version "$FETCH_VERSION_ID" > "$rev_dir/review.json"
+          python3 - "$rev_dir/review.json" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          def scrub(obj):
+              if isinstance(obj, dict):
+                  return {k: scrub(v) for k, v in obj.items() if "email" not in k.lower() and "token" not in k.lower()}
+              if isinstance(obj, list):
+                  return [scrub(x) for x in obj]
+              return obj
+          print(json.dumps(scrub(data), indent=2))
+          PY
+          rm -rf "$rev_dir"
+
       - name: Compute repository archive SHA-256 and stage manuscript
-        if: ${{ !inputs.check_token_only }}
+        if: ${{ !inputs.check_token_only && inputs.fetch_review_version_id == '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -87,7 +115,7 @@ jobs:
           fi
 
       - name: Query Valency Hub catalog, build answers, dry-run, and submit draft
-        if: ${{ !inputs.check_token_only }}
+        if: ${{ !inputs.check_token_only && inputs.fetch_review_version_id == '' }}
         working-directory: ${{ runner.temp }}/paper
         env:
           VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
@@ -171,7 +199,7 @@ jobs:
           done
 
       - name: Wait for Valency AI review and summarize findings
-        if: ${{ !inputs.check_token_only && inputs.wait_for_review && inputs.review_choice != 'neither' }}
+        if: ${{ !inputs.check_token_only && inputs.fetch_review_version_id == '' && inputs.wait_for_review && inputs.review_choice != 'neither' }}
         working-directory: ${{ runner.temp }}/paper
         env:
           VALENCY_TOKEN: ${{ secrets.VALENCY_TOKEN }}
@@ -198,30 +226,13 @@ jobs:
               python3 - "$rev_dir/review.json" <<'PY'
           import json, sys
           data = json.load(open(sys.argv[1]))
-          summary = {
-              "counts": data.get("counts"),
-              "responses_pending": data.get("responses_pending"),
-              "items": [
-                  {
-                      "id": item.get("id"),
-                      "referee_type": item.get("referee_type"),
-                      "opinion": item.get("opinion"),
-                      "findings": [
-                          {
-                              "id": f.get("id"),
-                              "kind": f.get("kind"),
-                              "severity": f.get("severity"),
-                              "title": f.get("title"),
-                              "summary": f.get("summary") or f.get("body"),
-                              "response_state": f.get("response_state"),
-                          }
-                          for f in (item.get("findings") or [])
-                      ],
-                  }
-                  for item in (data.get("items") or [])
-              ],
-          }
-          print(json.dumps(summary, indent=2))
+          def scrub(obj):
+              if isinstance(obj, dict):
+                  return {k: scrub(v) for k, v in obj.items() if "email" not in k.lower() and "token" not in k.lower()}
+              if isinstance(obj, list):
+                  return [scrub(x) for x in obj]
+              return obj
+          print(json.dumps(scrub(data), indent=2))
           PY
             fi
           fi
